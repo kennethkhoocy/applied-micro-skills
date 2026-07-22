@@ -21,12 +21,15 @@ standalone check.
 - Inter-rater agreement on the weak label was already low (Cohen's kappa below
   roughly 0.6), a warning sign that the construct is contested.
 
-## How it triggers in Claude Code
+## Using it in Claude Code and Codex
 
-The skill auto-triggers when a task matches those conditions — a proposed prompt
-edit to suppress over-prediction, a failed validation gate, or a contested label
-with low rater agreement. You can also invoke it by name to force the
-"is this even fixable by prompt?" question before any pilot is built.
+Install this folder at `~/.claude/skills/llm-gold-bound-failure-check/` for Claude
+Code or `~/.agents/skills/llm-gold-bound-failure-check/` for Codex. Both hosts
+discover it when a task matches those conditions — a proposed prompt edit to
+suppress over-prediction, a failed validation gate, or a contested label with
+low rater agreement. Invoke it explicitly with `/llm-gold-bound-failure-check`
+in Claude Code or `$llm-gold-bound-failure-check` in Codex to force the "is this
+even fixable by prompt?" question before any pilot is built.
 
 ## The core check
 

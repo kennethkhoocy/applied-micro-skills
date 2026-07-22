@@ -1,6 +1,6 @@
 # latex-empirical-tables
 
-A [Claude Code](https://claude.com/claude-code) skill for setting up, formatting, fixing, and cleaning up LaTeX regression and estimation tables in empirical economics and finance papers.
+A skill for Claude Code and Codex that sets up, formats, fixes, and cleans up LaTeX regression and estimation tables in empirical economics and finance papers.
 
 Empirical papers export regression output from pyfixest, Stata, or R as estout/esttab "body fragments" — rows of `\multicolumn` headers, coefficients with `\sym` stars, and parenthesised SEs/p-values, with no `\toprule`/`\bottomrule` — pulled into the manuscript through a wrapper macro (`\estauto`/`\estwide`/`\estautoLT`). Done well this reads like a top-journal table; done naively it looks broken. This skill builds the results document from scratch, converts ugly estout tables to the gold-standard pattern, and diagnoses the classic `Misplaced \omit` error.
 
@@ -27,17 +27,21 @@ The wrapper macros expand the TeX primitive `\@@input` rather than LaTeX's `\inp
 
 ## Install
 
-Install via the applied-micro-skills plugin (recommended):
+For Claude Code, install via the applied-micro-skills plugin (recommended):
 
 ```
 /plugin marketplace add kennethkhoocy/applied-micro-skills
 /plugin install applied-micro@applied-micro-skills
 ```
 
-Or manually — clone the repo and copy `plugins/applied-micro/skills/latex-empirical-tables/` into your Claude Code skills directory (`~/.claude/skills/`):
+For Codex, or for a manual Claude Code install, clone the repository:
 
 ```bash
 git clone https://github.com/kennethkhoocy/applied-micro-skills
 ```
 
-The skill self-attaches when a task matches its description; no further setup.
+Then copy `plugins/applied-micro/skills/latex-empirical-tables/` to
+`~/.agents/skills/latex-empirical-tables/` for Codex or
+`~/.claude/skills/latex-empirical-tables/` for Claude Code. The skill is
+discovered when a task matches its description; invoke it explicitly with
+`$latex-empirical-tables` in Codex or `/latex-empirical-tables` in Claude Code.

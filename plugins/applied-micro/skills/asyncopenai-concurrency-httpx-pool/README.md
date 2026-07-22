@@ -19,11 +19,14 @@ methods skills for scoring research data at scale, and is self-contained.
   rate limit (for example DeepSeek's fast chat model tolerates 2,000+ in flight).
 - Requests-in-flight measured at the server never exceeds ~100.
 
-## How it triggers in Claude Code
+## Using it in Claude Code and Codex
 
-The skill auto-triggers when a task involves diagnosing flat concurrency in an
-asyncio OpenAI-SDK scorer or planning a high-concurrency batch run. You can also
-invoke it by name when sizing a scorer's concurrency.
+Install this folder at `~/.claude/skills/asyncopenai-concurrency-httpx-pool/` for
+Claude Code or `~/.agents/skills/asyncopenai-concurrency-httpx-pool/` for Codex.
+Both hosts discover it when a task involves diagnosing flat concurrency in an
+asyncio OpenAI-SDK scorer or planning a high-concurrency batch run. Invoke it
+explicitly with `/asyncopenai-concurrency-httpx-pool` in Claude Code or
+`$asyncopenai-concurrency-httpx-pool` in Codex.
 
 ## The fix
 

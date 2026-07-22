@@ -22,12 +22,13 @@ alone.
   characters) or end with a "[…]" marker — the sign of a hard truncation cap
   rather than natural length.
 
-## How it triggers in Claude Code
+## Using it in Claude Code and Codex
 
-The skill auto-triggers when a task involves building an adjudication or
-hand-labeling sheet from pipeline data, or when a labeler complains a sheet has
-no readable content. You can also invoke it by name when preparing any human
-ruling surface from LLM outputs.
+Install this folder at `~/.claude/skills/adjudication-sheets/` for Claude Code or
+`~/.agents/skills/adjudication-sheets/` for Codex. Both hosts discover it when a
+task involves building an adjudication or hand-labeling sheet from pipeline data,
+or when a labeler complains a sheet has no readable content. Invoke it explicitly
+with `/adjudication-sheets` in Claude Code or `$adjudication-sheets` in Codex.
 
 ## What it has you do
 

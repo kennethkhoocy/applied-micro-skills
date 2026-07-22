@@ -97,7 +97,7 @@ Key capabilities:
 
 **Scope.** This is an empirical and code review — table numbers against what the pipeline computes. Research design, identification, interpretation, and prose are out of scope; the manuscript is read only to map paper Table numbers to fragment files.
 
-**Requirements.** Python 3.12+; the Codex CLI on `PATH` for the reviewer and judges; Claude Code or Codex as the orchestrator.
+**Requirements.** Python 3.12+; Claude Code as the current end-to-end orchestrator; the Codex CLI on `PATH` for the reviewer and judges. Codex can discover the skill, but the current driver still requires Claude Code to fulfil Claude-subagent dispatches.
 
 ### 2. LLM-assisted classification methods
 
@@ -446,7 +446,7 @@ Most skills trigger automatically when a task matches their description; the two
 
 ### Minimal install versus full stack
 
-The minimal install is Claude Code or Codex alone. Six of the eighteen skills are knowledge skills with nothing else to install — `annotator-input-parity-check`, `llm-gold-bound-failure-check`, `llm-campaign-drift-gate`, `pyfixest-cupy64-absorbed-regressors`, `pyfixest-grid-sharding`, and `download-gated-pdfs` (the last needs only curl and pypdf for its verification step) — and they deliver their full value as soon as the skills are installed. The script-bearing skills need a working Python plus the libraries listed below, which most empirical researchers already have. The full stack adds the licensed and external pieces: a WRDS subscription for `wrds`, a licensed Stata installation for `stata`, pandoc and a LaTeX distribution for the document skills, a Chromium-family browser for `markdown-to-pdf`, and — only for `adversarial-empirical-review`'s reviewer — the Codex CLI. Each skill degrades independently: a missing external dependency disables that skill alone, never the set.
+The minimal install is Claude Code or Codex alone. Six of the eighteen skills are knowledge skills with nothing else to install — `annotator-input-parity-check`, `llm-gold-bound-failure-check`, `llm-campaign-drift-gate`, `pyfixest-cupy64-absorbed-regressors`, `pyfixest-grid-sharding`, and `download-gated-pdfs` (the last needs only curl and pypdf for its verification step) — and they deliver their full value as soon as the skills are installed. The script-bearing skills need a working Python plus the libraries listed below, which most empirical researchers already have. The full stack adds the licensed and external pieces: a WRDS subscription for `wrds`, a licensed Stata installation for `stata`, pandoc and a LaTeX distribution for the document skills, a Chromium-family browser for `markdown-to-pdf`, and — only for Claude Code runs of `adversarial-empirical-review`'s cross-model review — the Codex CLI. Each skill degrades independently: a missing external dependency disables that skill alone, never the set.
 
 ### Per-skill dependency matrix
 
