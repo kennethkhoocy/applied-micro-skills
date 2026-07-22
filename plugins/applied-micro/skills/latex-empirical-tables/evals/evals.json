@@ -1,0 +1,23 @@
+{
+  "skill_name": "latex-empirical-tables",
+  "evals": [
+    {
+      "id": 0,
+      "prompt": "Create a results.tex that shows my regression tables from table_01.tex (3 columns) and table_02.tex (5 columns)",
+      "expected_output": "A results.tex file with the full preamble, using \\estauto for both tables with correct column counts",
+      "files": []
+    },
+    {
+      "id": 1,
+      "prompt": "I need a main.tex to compile my IV estimation output. The table fragment is iv_results.tex with 7 data columns.",
+      "expected_output": "A main.tex file with the full preamble, using \\estauto for the IV table with 7 columns",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Set up a LaTeX file for my diff-in-diff results. I have two table fragments: did_baseline.tex (4 cols) and did_robust.tex (4 cols). The second table is very long so it might span multiple pages.",
+      "expected_output": "A .tex file with full preamble, \\estauto for did_baseline.tex and \\estautoLT for did_robust.tex (since it spans multiple pages)",
+      "files": []
+    }
+  ]
+}

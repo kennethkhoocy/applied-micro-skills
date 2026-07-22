@@ -1,0 +1,8 @@
+{
+  "correct_control_mean": 1.25,
+  "correct_treated_mean": 2.25,
+  "main_effect": 1.0,
+  "n_obs": 4,
+  "se_effect": 0.353553,
+  "treated_share": 0.5
+}

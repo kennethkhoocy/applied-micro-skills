@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adversarial-empirical-review/schemas/verdict.json",
+  "title": "Verdict",
+  "description": "Outcome of a blind panel adjudicating one disputed critique. Mirrors contracts.Verdict (with nested Vote and ResolutionCondition). A single blind judge emits ONLY one Vote ({choice, rationale}); the harness assembles the votes, deblinds via the sealed mapping, and records the full Verdict below. incumbent_was is recorded post hoc and is NEVER shown to a judge.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["critique_id", "round", "panel_kind", "votes", "outcome"],
+  "properties": {
+    "critique_id": {
+      "type": "string",
+      "description": "Id of the critique this panel adjudicated."
+    },
+    "round": {
+      "type": "integer",
+      "description": "Round number in which adjudication occurred.",
+      "minimum": 0
+    },
+    "panel_kind": {
+      "type": "string",
+      "description": "contracts.PanelKind. all_codex = the routine 3x Codex panel; cross_family = the escalation panel (2 Codex + 1 fresh Claude subagent) used for consequential residuals or a routine split.",
+      "enum": ["all_codex", "cross_family"]
+    },
+    "votes": {
+      "type": "array",
+      "description": "One Vote per panel member.",
+      "items": { "$ref": "#/$defs/Vote" },
+      "minItems": 1
+    },
+    "incumbent_was": {
+      "description": "contracts.Choice naming which blinded version was the incumbent. Recorded post hoc by the harness after deblinding; never shown to any judge. Null until sealed mapping is read.",
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/Choice" }
+      ],
+      "default": null
+    },
+    "outcome": {
+      "type": "string",
+      "description": "contracts.Outcome. upheld = the challenger change is supported by supermajority; dismissed = the critique is rejected; escalated = sent to the human queue (mandatory for a consequential residual the panel will not uphold).",
+      "enum": ["upheld", "dismissed", "escalated"]
+    },
+    "change_supported": {
+      "type": "boolean",
+      "description": "True iff a supermajority chose the challenger version on the disputed point (no_clear_difference keeps the incumbent).",
+      "default": false
+    },
+    "resolution": {
+      "description": "For an upheld residual, the closure condition the panel emits (mechanizable or judged). Null otherwise. Mirrors contracts.ResolutionCondition.",
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/ResolutionCondition" }
+      ],
+      "default": null
+    },
+    "rebuttal_ruling": {
+      "type": ["string", "null"],
+      "description": "If the drafter filed one rebuttal against this upheld verdict, the panel's one-time ruling: \"sustained\" (rebuttal rejected, verdict stands) or \"reversed\" (rebuttal accepted).",
+      "enum": ["sustained", "reversed", null],
+      "default": null
+    }
+  },
+  "$defs": {
+    "Choice": {
+      "title": "Choice",
+      "description": "contracts.Choice. The blind judge's selection between the two inline versions, or no_clear_difference (the default, which keeps the incumbent).",
+      "type": "string",
+      "enum": ["version_1", "version_2", "no_clear_difference"]
+    },
+    "Vote": {
+      "title": "Vote",
+      "description": "One blind judge's ballot. This is exactly the strict-JSON object a single judge agent must emit, except judge/family are stamped by the harness and choice/rationale come from the agent. Mirrors contracts.Vote.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["choice"],
+      "properties": {
+        "judge": {
+          "type": "integer",
+          "description": "Panel seat index (stamped by the harness).",
+          "minimum": 0
+        },
+        "family": {
+          "type": "string",
+          "description": "Model family of this judge seat (stamped by the harness).",
+          "enum": ["codex", "claude"]
+        },
+        "choice": {
+          "$ref": "#/$defs/Choice",
+          "description": "The judge's selection on the disputed point. no_clear_difference is the default unless one version is clearly better."
+        },
+        "rationale": {
+          "type": "string",
+          "description": "Brief justification confined to the disputed point.",
+          "default": ""
+        }
+      }
+    },
+    "ResolutionCondition": {
+      "title": "ResolutionCondition",
+      "description": "How an upheld residual is closed. Mirrors contracts.ResolutionCondition. Closure is decided by a check or a fresh blind panel, never by the orchestrator.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "description": "contracts.ResolutionMode. mechanizable = closed when a promoted check goes green; judged = closed when a fresh blind panel confirms, on the edited version, that the critique is addressed.",
+          "enum": ["mechanizable", "judged"]
+        },
+        "check_id": {
+          "type": ["string", "null"],
+          "description": "For mode=mechanizable: the id of the promoted check that must go green.",
+          "default": null
+        },
+        "readjudication_id": {
+          "type": ["string", "null"],
+          "description": "For mode=judged: the id of the fresh blind re-adjudication that must confirm closure.",
+          "default": null
+        },
+        "description": {
+          "type": "string",
+          "description": "Human-readable statement of the closure condition.",
+          "default": ""
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "skill_name": "stata",
+  "evals": [
+    {
+      "id": 0,
+      "prompt": "Using the auto dataset that comes with Stata, estimate the effect of weight on price using length as an instrument. Report the first-stage F-stat.",
+      "expected_output": "Runs through pystata (stata.run), uses ivregress 2sls with length instrumenting weight, robust SEs, reports the first-stage F-statistic via estat firststage.",
+      "files": []
+    },
+    {
+      "id": 1,
+      "prompt": "I have a pandas DataFrame called df with columns lwage, educ, and exper. Run a Mincer wage regression in Stata (lwage on educ and exper) and bring the fitted residuals back into Python as a new column.",
+      "expected_output": "Pushes df into Stata with pdataframe_to_data, runs regress through stata.run, predicts residuals, pulls the dataset back with pdataframe_from_data. No .dta file shuttling, no subprocess.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Run my analysis.do file and show me the regression output.",
+      "expected_output": "Executes the do-file through pystata via stata.run('do \"analysis.do\"') and captures the output, rather than calling StataBE-64.exe as a subprocess or running batch mode.",
+      "files": []
+    }
+  ]
+}

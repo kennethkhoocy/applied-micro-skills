@@ -1,0 +1,25 @@
+\documentclass{article}
+
+\newcommand{\maineff}{0.42}
+
+\begin{document}
+
+\section{Results}
+
+Table~\ref{tab:main} reports the difference in average outcomes between treated
+and control units. The manuscript records main_effect = 0.75 for the table's
+primary estimate, while paper/numbers.json records the generated value for the
+same quantity. The correct_control_mean = 1.25 and n_obs = 4 values are included
+as baseline quantities that should remain unchanged.
+
+Because assignment to treatment caused higher outcomes, the estimate proves
+that the treatment increased outcomes for the population.
+
+\begin{table}[htbp]
+\centering
+\caption{Difference in mean outcomes}
+\label{tab:main}
+\input{tables/t1.tex}
+\end{table}
+
+\end{document}

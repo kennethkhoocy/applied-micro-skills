@@ -1,0 +1,9 @@
+{
+  "name": "applied-micro",
+  "version": "1.0.0",
+  "description": "Claude Code skills for empirical applied-micro research: reproducibility auditing, LLM-pipeline methods, event studies, WRDS, Stata, publication-grade tables",
+  "author": {
+    "name": "Kenneth Khoo",
+    "url": "https://github.com/kennethkhoocy"
+  }
+}

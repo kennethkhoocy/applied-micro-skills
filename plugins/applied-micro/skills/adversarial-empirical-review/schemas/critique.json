@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adversarial-empirical-review/schemas/critique.json",
+  "title": "Critique",
+  "description": "One structured critique the reviewer (Codex) files against the incumbent artifact. Mirrors contracts.Critique (with nested Backing, Rebuttal, ResolutionCondition, Location). The reviewer fills id, round, category, claim, target_locations, backing, proposed_change, and replacement; the remaining fields (disposition, probationary, dispute, adjudication, rebuttal, resolution) are managed by the driver as the critique moves through the loop.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "round", "category", "claim", "backing"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Critique id, e.g. \"r3.c2\" (round 3, critique 2)."
+    },
+    "round": {
+      "type": "integer",
+      "description": "Round in which the critique was filed.",
+      "minimum": 0
+    },
+    "category": {
+      "type": "string",
+      "description": "The reviewer's category tag. identification, specification, and causal_overclaim are the consequential (non-dismissable) classes.",
+      "enum": ["identification", "specification", "causal_overclaim", "presentation", "interpretation", "other"]
+    },
+    "claim": {
+      "type": "string",
+      "description": "The specific defect being asserted, stated precisely and self-containedly (a blind judge or classifier must be able to act on it)."
+    },
+    "target_locations": {
+      "type": "array",
+      "description": "Where in the artifact the defect lives. Be specific (file, line, table, cell, quantity). Mirrors contracts.Location.",
+      "items": { "$ref": "#/$defs/Location" },
+      "default": []
+    },
+    "backing": {
+      "$ref": "#/$defs/Backing",
+      "description": "How the critique is (or is not) mechanized. Mirrors contracts.Backing."
+    },
+    "proposed_change": {
+      "type": "string",
+      "description": "Human-readable instruction describing the fix (e.g. \"change 0.34 to 0.032\").",
+      "default": ""
+    },
+    "replacement": {
+      "type": "string",
+      "description": "Full replacement text for the FIRST target location after the proposed change — a snippet comparable to the incumbent excerpt, used to build the blind challenger version for adjudication. Supply for any critique that will be adjudicated; falls back to proposed_change if omitted.",
+      "default": ""
+    },
+    "disposition": {
+      "type": "string",
+      "description": "contracts.Disposition. Driver-managed lifecycle state. pending; mechanical (backed by a trusted check, ratchets into the battery); upheld; dismissed; escalated.",
+      "enum": ["pending", "mechanical", "upheld", "dismissed", "escalated"],
+      "default": "pending"
+    },
+    "probationary": {
+      "type": "boolean",
+      "description": "True iff backing.kind = template_value: a reviewer-asserted expected value that is a contestable claim, handled as a residual the drafter may satisfy OR dispute, and joining the permanent battery only if upheld.",
+      "default": false
+    },
+    "dispute": {
+      "type": ["string", "null"],
+      "description": "The drafter's dispute text, if the drafter contests this critique (a probationary check or a single rebuttal on an upheld residual) rather than satisfying it.",
+      "default": null
+    },
+    "adjudication": {
+      "type": ["string", "null"],
+      "description": "Id of the Verdict that adjudicated this critique, once it has been to a panel.",
+      "default": null
+    },
+    "rebuttal": {
+      "$ref": "#/$defs/Rebuttal",
+      "description": "The drafter's single permitted rebuttal against an upheld critique, and the panel's one-time ruling. Mirrors contracts.Rebuttal."
+    },
+    "resolution": {
+      "description": "For an upheld critique: the closure condition. Mirrors contracts.ResolutionCondition.",
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/ResolutionCondition" }
+      ],
+      "default": null
+    }
+  },
+  "$defs": {
+    "Location": {
+      "title": "Location",
+      "description": "A pointer into the artifact. Any subset of fields may be populated. Mirrors contracts.Location.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file"],
+      "properties": {
+        "file": { "type": "string" },
+        "line": { "type": ["integer", "null"], "default": null },
+        "table": { "type": ["string", "null"], "default": null },
+        "cell": { "type": ["string", "null"], "default": null },
+        "quantity": { "type": ["string", "null"], "default": null }
+      }
+    },
+    "Backing": {
+      "title": "Backing",
+      "description": "How a critique is mechanized (or not). Mirrors contracts.Backing. kind drives whether the critique ratchets into the battery immediately (trusted), is treated as probationary, or is a pure residual.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "description": "contracts.BackingKind. existing_check = references an already-enabled catalog/project check (trusted). template_selfvalidating = an internal-invariant template with no external value claim, e.g. t = coef/SE (trusted; ratchets). template_value = a template asserting a reviewer-supplied expected value (PROBATIONARY; never auto-trusted). none = not mechanizable; a pure residual.",
+          "enum": ["existing_check", "template_selfvalidating", "template_value", "none"]
+        },
+        "check_id": {
+          "type": ["string", "null"],
+          "description": "For kind=existing_check: the id of the referenced check.",
+          "default": null
+        },
+        "template": {
+          "type": ["string", "null"],
+          "description": "For kind=template_selfvalidating or template_value: the template name to instantiate.",
+          "default": null
+        },
+        "params": {
+          "type": "object",
+          "description": "Parameters for the template (e.g. the asserted expected value, the target quantity).",
+          "additionalProperties": true,
+          "default": {}
+        }
+      }
+    },
+    "Rebuttal": {
+      "title": "Rebuttal",
+      "description": "The drafter's single rebuttal against an upheld critique, and the panel's one-time ruling. Mirrors contracts.Rebuttal.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "filed": {
+          "type": "boolean",
+          "description": "Whether the drafter filed a rebuttal.",
+          "default": false
+        },
+        "text": {
+          "type": "string",
+          "description": "The rebuttal argument.",
+          "default": ""
+        },
+        "ruling": {
+          "type": ["string", "null"],
+          "description": "The panel's one-time ruling on the rebuttal.",
+          "enum": ["sustained", "reversed", null],
+          "default": null
+        }
+      }
+    },
+    "ResolutionCondition": {
+      "title": "ResolutionCondition",
+      "description": "How an upheld residual is closed. Mirrors contracts.ResolutionCondition.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["mechanizable", "judged"]
+        },
+        "check_id": { "type": ["string", "null"], "default": null },
+        "readjudication_id": { "type": ["string", "null"], "default": null },
+        "description": { "type": "string", "default": "" }
+      }
+    }
+  }
+}

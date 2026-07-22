@@ -1,0 +1,112 @@
+\documentclass[12pt]{article}
+
+% --- Fonts & Encoding ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{textcomp}
+\usepackage{libertine}            % Linux Libertine text font
+\usepackage{libertinust1math}     % Libertine math font
+\usepackage{anyfontsize}
+
+% --- Language ---
+\usepackage[english]{babel}
+\usepackage{csquotes}
+\MakeOuterQuote{"}
+
+% --- Page Layout ---
+\usepackage[margin=1in]{geometry}
+    \topskip        =   20pt
+    \parskip        =   10pt
+    \parindent      =   0pt
+    \baselineskip   =   15pt
+
+\usepackage[nodisplayskipstretch]{setspace}
+\usepackage{parskip}
+
+% --- Math ---
+\usepackage{amsmath,amssymb,amsfonts,mathtools}
+
+% --- Tables ---
+\usepackage{longtable,booktabs,array}
+\usepackage{tabularx}
+\usepackage{tabulary}
+\usepackage{threeparttable}
+\usepackage{dcolumn}
+\usepackage{colortbl}
+\renewcommand\arraystretch{1.15}
+\setlength{\LTleft}{0pt}
+\setlength{\LTright}{0pt}
+
+% --- Figures & Floats ---
+\usepackage{graphicx}
+\DeclareGraphicsExtensions{.pdf,.eps,.ps,.png,.jpg,.jpeg}
+\usepackage{subcaption}
+\usepackage[justification=centering]{caption}
+\usepackage{float}
+\usepackage{placeins}       % for \FloatBarrier
+\usepackage{flafter}        % prevents floats before their code
+
+% --- Landscape & Rotation ---
+\usepackage{pdflscape}
+\usepackage{rotating}
+
+% --- Lists & Sections ---
+\usepackage{enumitem}
+\usepackage{titlesec}
+\setcounter{secnumdepth}{5}
+\setcounter{tocdepth}{5}
+\titleformat{\paragraph}[block]%
+  {\normalfont\normalsize\bfseries}%
+  {\theparagraph}{1em}{}
+\titlespacing*{\paragraph}{0pt}{\baselineskip}{.5\baselineskip}
+
+% --- Colour & Misc ---
+\usepackage{xcolor}
+\usepackage{xspace}
+\usepackage{ragged2e}
+\usepackage{comment}
+\usepackage{verbatim}
+\usepackage{listings}
+\usepackage{pdfpages}
+\usepackage[bottom]{footmisc}
+
+% --- URLs & Hyperlinks ---
+\usepackage{xurl}
+\urlstyle{sf}
+\usepackage[colorlinks=true, allcolors=blue]{hyperref}
+
+% --- Estout table macros (uses \@@input to avoid \multicolumn/\omit errors) ---
+\makeatletter
+
+\newcommand{\estwide}[3]{%
+  \vspace{.75ex}{%
+    \begin{tabular*}{\textwidth}{@{\hskip\tabcolsep\extracolsep\fill}l*{#2}{#3}}\toprule\@@input #1 %
+    \\ \bottomrule
+    \addlinespace[.75ex]
+    \end{tabular*}%
+  }%
+}
+
+\newcommand{\estauto}[3]{%
+  \vspace{.75ex}{%
+    \begin{tabular}{l*{#2}{#3}}\toprule\@@input #1 %
+    \\ \bottomrule
+    \addlinespace[.75ex]
+    \end{tabular}%
+  }%
+}
+
+\newcommand{\estautoLT}[3]{%
+  \vspace{.75ex}%
+  \begin{longtable}{@{}l*{#2}{#3}@{}}\toprule\@@input #1 %
+  \\ \bottomrule
+  \end{longtable}%
+}
+
+\makeatother
+
+\newcommand{\specialcell}[2][c]{%
+  \begin{tabular}[#1]{@{}c@{}}#2\end{tabular}%
+}
+
+\newcommand{\sym}[1]{\rlap{#1}}

@@ -1,0 +1,99 @@
+{
+  "project_root": "project",
+  "artifact": {
+    "manuscript": "paper/main.tex",
+    "tables_dir": "paper/tables",
+    "numbers_artifact": "paper/numbers.json",
+    "partitions": {
+      "code": [
+        "code/**/*.py",
+        "checks/**/*.py"
+      ],
+      "snapshot": [
+        "data/snapshot.csv"
+      ],
+      "output": [
+        "paper/tables/**/*.tex",
+        "paper/numbers.json"
+      ],
+      "prose": [
+        "paper/main.tex"
+      ]
+    },
+    "protected_paths": [
+      "data/**"
+    ]
+  },
+  "rebuild": {
+    "command": "python code/make_tables.py",
+    "target": null,
+    "working_dir": "."
+  },
+  "determinism": {
+    "omp_num_threads": 1,
+    "seed_env": {
+      "PYTHONHASHSEED": "0"
+    },
+    "locale": "C"
+  },
+  "tolerance": {
+    "display_precision": true,
+    "relative": 1e-6
+  },
+  "battery": {
+    "builtin": {
+      "manuscript_numbers_consistency": {
+        "enabled": true
+      },
+      "bounds": {
+        "enabled": true
+      },
+      "reproduction": {
+        "enabled": true
+      },
+      "reproducibility_tolerance": {
+        "enabled": true
+      },
+      "no_divergence": {
+        "enabled": true
+      },
+      "determinism": {
+        "enabled": true
+      },
+      "builtin.reproducibility_tolerance": {
+        "enabled": true
+      },
+      "builtin.no_divergence": {
+        "enabled": true
+      },
+      "builtin.determinism": {
+        "enabled": true
+      }
+    },
+    "checks_dir": "checks/"
+  },
+  "loop": {
+    "N": 2,
+    "max_drafter_retries": 1,
+    "diff_budget_lines": 80,
+    "judge_panel": {
+      "routine": "all_codex",
+      "escalate_to": "cross_family",
+      "size": 3,
+      "supermajority": 2
+    }
+  },
+  "classifier": {
+    "enabled": true
+  },
+  "escalation_classes": [
+    "identification",
+    "specification",
+    "causal_overclaim"
+  ],
+  "budget": {
+    "wall_clock_min": 20,
+    "preflight": true
+  },
+  "snapshot_from_raw": false
+}

@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adversarial-empirical-review/schemas/check_result.json",
+  "title": "CheckResult",
+  "description": "Outcome of running one deterministic battery check against the artifact. Mirrors contracts.CheckResult (with nested Evidence and Location). A check NEVER raises; any failure to evaluate is reported as check_error or infrastructure_error.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["check_id", "tier", "status"],
+  "properties": {
+    "check_id": {
+      "type": "string",
+      "description": "Stable id of the check that produced this result (e.g. builtin.bounds_r2_unit_interval)."
+    },
+    "tier": {
+      "type": "string",
+      "description": "contracts.Tier. static = file-level check run every round; reexec = rebuilt from the snapshot and compared.",
+      "enum": ["static", "reexec"]
+    },
+    "status": {
+      "type": "string",
+      "description": "contracts.CheckStatus. pass = property holds; fail = substantive empirical violation (a real red, blocks promotion); check_error = the check could not evaluate (advisory; never a substantive red, but blocks promotion if a previously-green check now errors); infrastructure_error = environment/tooling failure (retried, then halts for a human; never substantive).",
+      "enum": ["pass", "fail", "check_error", "infrastructure_error"]
+    },
+    "evidence": {
+      "description": "Machine-readable justification for this result. Mirrors contracts.Evidence.",
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/Evidence" }
+      ]
+    },
+    "locations": {
+      "type": "array",
+      "description": "Pointers into the artifact where the result applies. Mirrors contracts.Location.",
+      "items": { "$ref": "#/$defs/Location" },
+      "default": []
+    },
+    "confidence": {
+      "type": "number",
+      "description": "1.0 for deterministic checks; < 1.0 for best-effort parse-based checks (e.g. raw LaTeX parsing). A low-confidence parse is reported as check_error, never fail.",
+      "minimum": 0.0,
+      "maximum": 1.0,
+      "default": 1.0
+    },
+    "message": {
+      "type": "string",
+      "description": "Human-readable one-line summary of the result.",
+      "default": ""
+    }
+  },
+  "$defs": {
+    "Location": {
+      "title": "Location",
+      "description": "A pointer into the artifact. Any subset of fields may be populated. Mirrors contracts.Location.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file"],
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "Path (relative to project_root) of the file the result points at."
+        },
+        "line": {
+          "type": ["integer", "null"],
+          "description": "1-based line number, if known.",
+          "default": null
+        },
+        "table": {
+          "type": ["string", "null"],
+          "description": "Table identifier, if the location is a table.",
+          "default": null
+        },
+        "cell": {
+          "type": ["string", "null"],
+          "description": "Cell address within a table, e.g. \"r3c2\".",
+          "default": null
+        },
+        "quantity": {
+          "type": ["string", "null"],
+          "description": "Named quantity at this location, e.g. \"coef_x\".",
+          "default": null
+        }
+      }
+    },
+    "Evidence": {
+      "title": "Evidence",
+      "description": "Machine-readable justification for a check result or critique. Mirrors contracts.Evidence.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "quantity": {
+          "type": ["string", "null"],
+          "description": "The quantity in question, e.g. \"r2_table1_col2\".",
+          "default": null
+        },
+        "expected": {
+          "type": ["string", "null"],
+          "description": "The value/bound that should hold (string form).",
+          "default": null
+        },
+        "found": {
+          "type": ["string", "null"],
+          "description": "The value actually found (string form).",
+          "default": null
+        },
+        "extra": {
+          "type": "object",
+          "description": "Open bag of additional structured detail.",
+          "additionalProperties": true,
+          "default": {}
+        }
+      }
+    }
+  }
+}

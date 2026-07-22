@@ -1,0 +1,14 @@
+{
+  "name": "applied-micro-skills",
+  "owner": {
+    "name": "Kenneth Khoo",
+    "url": "https://github.com/kennethkhoocy"
+  },
+  "plugins": [
+    {
+      "name": "applied-micro",
+      "source": "./plugins/applied-micro",
+      "description": "Claude Code skills for empirical applied-micro research: reproducibility auditing, LLM-pipeline methods, event studies, WRDS, Stata, publication-grade tables"
+    }
+  ]
+}

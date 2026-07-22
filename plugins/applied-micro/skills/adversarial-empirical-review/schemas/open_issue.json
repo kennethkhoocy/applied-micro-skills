@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adversarial-empirical-review/schemas/open_issue.json",
+  "title": "OpenIssue",
+  "description": "One entry in the open-issue ledger the driver hands to the drafter each round. Mirrors contracts.OpenIssue (with nested Evidence, Location, ResolutionCondition). Each issue names the partitions the drafter is allowed to edit while addressing it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "round_opened", "source", "ref"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Stable issue id."
+    },
+    "round_opened": {
+      "type": "integer",
+      "description": "Round in which the issue entered the ledger.",
+      "minimum": 0
+    },
+    "source": {
+      "type": "string",
+      "description": "contracts.IssueSource. baseline_red = a battery red present at the incumbent baseline; regression = a red introduced by a discarded candidate; reviewer_check = a trusted reviewer check that ratcheted in; probationary_check = a value-asserting reviewer check the drafter may satisfy or dispute; upheld_residual = a residual the panel upheld, carrying a resolution condition.",
+      "enum": ["baseline_red", "regression", "reviewer_check", "probationary_check", "upheld_residual"]
+    },
+    "ref": {
+      "type": "string",
+      "description": "The check_id or critique_id this issue refers to."
+    },
+    "status": {
+      "type": "string",
+      "description": "contracts.IssueStatus. open; resolved; stuck (drafter retries exhausted); disputed (drafter is disputing a probationary check or has filed a rebuttal).",
+      "enum": ["open", "resolved", "stuck", "disputed"],
+      "default": "open"
+    },
+    "evidence": {
+      "description": "Machine-readable detail of the issue. Mirrors contracts.Evidence.",
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/Evidence" }
+      ],
+      "default": null
+    },
+    "locations": {
+      "type": "array",
+      "description": "Where in the artifact the issue lives. Mirrors contracts.Location.",
+      "items": { "$ref": "#/$defs/Location" },
+      "default": []
+    },
+    "allowed_partitions": {
+      "type": "array",
+      "description": "The partition names the drafter may edit while addressing this issue (a subset of {code, snapshot, output, prose}; snapshot is read-only and so never appears here). Out-of-partition edits are rejected by the diff linter.",
+      "items": {
+        "type": "string",
+        "enum": ["code", "snapshot", "output", "prose"]
+      },
+      "default": []
+    },
+    "resolution": {
+      "description": "For an upheld_residual: the closure condition that must be met before the issue is marked resolved. Mirrors contracts.ResolutionCondition.",
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/ResolutionCondition" }
+      ],
+      "default": null
+    },
+    "description": {
+      "type": "string",
+      "description": "Human-readable statement of what must be addressed.",
+      "default": ""
+    }
+  },
+  "$defs": {
+    "Location": {
+      "title": "Location",
+      "description": "A pointer into the artifact. Any subset of fields may be populated. Mirrors contracts.Location.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file"],
+      "properties": {
+        "file": { "type": "string" },
+        "line": { "type": ["integer", "null"], "default": null },
+        "table": { "type": ["string", "null"], "default": null },
+        "cell": { "type": ["string", "null"], "default": null },
+        "quantity": { "type": ["string", "null"], "default": null }
+      }
+    },
+    "Evidence": {
+      "title": "Evidence",
+      "description": "Machine-readable justification. Mirrors contracts.Evidence.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "quantity": { "type": ["string", "null"], "default": null },
+        "expected": { "type": ["string", "null"], "default": null },
+        "found": { "type": ["string", "null"], "default": null },
+        "extra": { "type": "object", "additionalProperties": true, "default": {} }
+      }
+    },
+    "ResolutionCondition": {
+      "title": "ResolutionCondition",
+      "description": "How an upheld residual is closed. Mirrors contracts.ResolutionCondition.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["mechanizable", "judged"]
+        },
+        "check_id": { "type": ["string", "null"], "default": null },
+        "readjudication_id": { "type": ["string", "null"], "default": null },
+        "description": { "type": "string", "default": "" }
+      }
+    }
+  }
+}

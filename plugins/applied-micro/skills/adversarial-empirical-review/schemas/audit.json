@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adversarial-empirical-review/schemas/audit.json",
+  "title": "Audit",
+  "description": "The full audit trail written to audit.json by scripts/audit.py (spec §9). A top-level object aggregating the per-round record plus the flat lists of every critique, verdict, classification, and regression-gate outcome produced across the run. Array element types mirror the sibling schemas and the contracts.py dataclasses (Critique, Verdict, Classification, GateOutcome).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["rounds", "critiques", "verdicts", "classifications", "gates"],
+  "properties": {
+    "run_id": {
+      "type": "string",
+      "description": "Identifier for this run (optional).",
+      "default": ""
+    },
+    "stop_reason": {
+      "type": ["string", "null"],
+      "description": "contracts.StopReason. Why the loop terminated.",
+      "enum": ["converged", "oscillation", "round_cap", "budget", "halted", null],
+      "default": null
+    },
+    "rounds": {
+      "type": "array",
+      "description": "One record per executed round, in order.",
+      "items": { "$ref": "#/$defs/Round" }
+    },
+    "critiques": {
+      "type": "array",
+      "description": "Every critique filed across the run, with its final disposition and probation/dispute/rebuttal history. Each item conforms to critique.json.",
+      "items": { "$ref": "critique.json" }
+    },
+    "verdicts": {
+      "type": "array",
+      "description": "Every panel verdict across the run, with the post-hoc incumbent mapping. Each item conforms to verdict.json.",
+      "items": { "$ref": "verdict.json" }
+    },
+    "classifications": {
+      "type": "array",
+      "description": "Every independent category classification across the run. Each item conforms to classification.json.",
+      "items": { "$ref": "classification.json" }
+    },
+    "gates": {
+      "type": "array",
+      "description": "Every failure-set regression-gate outcome across the run (one per candidate evaluated). Mirrors contracts.GateOutcome.",
+      "items": { "$ref": "#/$defs/GateOutcome" }
+    }
+  },
+  "$defs": {
+    "Round": {
+      "title": "Round",
+      "description": "Per-round summary: the diff the drafter produced, the battery results under the status taxonomy, and the ids of the critiques/verdicts/classifications/gates that occurred this round.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["round"],
+      "properties": {
+        "round": {
+          "type": "integer",
+          "description": "Round number (0 = SETUP/baseline).",
+          "minimum": 0
+        },
+        "phase": {
+          "type": "string",
+          "description": "contracts.Phase reached for this round record.",
+          "enum": ["setup", "draft", "battery", "review", "adjudicate", "resolve", "fingerprint", "terminate", "done"]
+        },
+        "promoted": {
+          "type": "boolean",
+          "description": "Whether the round's candidate was promoted to incumbent.",
+          "default": false
+        },
+        "diff_summary": {
+          "type": "string",
+          "description": "Human-readable summary of the candidate diff (files touched, lines, what each diff addressed).",
+          "default": ""
+        },
+        "battery": {
+          "type": "array",
+          "description": "The battery results for this round under the status taxonomy. Each item conforms to check_result.json.",
+          "items": { "$ref": "check_result.json" },
+          "default": []
+        },
+        "battery_dirty": {
+          "type": "boolean",
+          "description": "True if any check_error sits on a previously-green check this round (blocks convergence).",
+          "default": false
+        },
+        "fingerprint": {
+          "type": ["string", "null"],
+          "description": "The full-state fingerprint Sr recorded at the end of this round.",
+          "default": null
+        },
+        "critique_ids": {
+          "type": "array",
+          "description": "Ids of critiques filed this round.",
+          "items": { "type": "string" },
+          "default": []
+        },
+        "verdict_ids": {
+          "type": "array",
+          "description": "Ids (critique_ids) of verdicts rendered this round.",
+          "items": { "type": "string" },
+          "default": []
+        },
+        "escalation_ids": {
+          "type": "array",
+          "description": "Issue ids escalated to the human queue this round.",
+          "items": { "type": "string" },
+          "default": []
+        }
+      }
+    },
+    "GateOutcome": {
+      "title": "GateOutcome",
+      "description": "Result of the failure-set regression gate for one candidate. Mirrors contracts.GateOutcome.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["promoted"],
+      "properties": {
+        "round": {
+          "type": "integer",
+          "description": "Round whose candidate this gate evaluated.",
+          "minimum": 0
+        },
+        "promoted": {
+          "type": "boolean",
+          "description": "True iff no regression and no worsening and at least one open issue was resolved."
+        },
+        "regressed_green": {
+          "type": "array",
+          "description": "Ids of checks that were PASS in baseline and are now substantively red (green -> fail).",
+          "items": { "type": "string" },
+          "default": []
+        },
+        "regressed_error": {
+          "type": "array",
+          "description": "Ids of checks that were PASS in baseline and now check_error / infrastructure_error / missing (green -> error).",
+          "items": { "type": "string" },
+          "default": []
+        },
+        "worsened_red": {
+          "type": "array",
+          "description": "Ids of baseline-red checks whose candidate failure_set gained an untargeted failure key (red worsened).",
+          "items": { "type": "string" },
+          "default": []
+        },
+        "resolved_issue_ids": {
+          "type": "array",
+          "description": "Open-issue ids the candidate resolved.",
+          "items": { "type": "string" },
+          "default": []
+        },
+        "reason": {
+          "type": "string",
+          "description": "Human-readable explanation of the promote/discard decision.",
+          "default": ""
+        }
+      }
+    }
+  }
+}

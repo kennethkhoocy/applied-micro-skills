@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adversarial-empirical-review/schemas/classification.json",
+  "title": "Classification",
+  "description": "Independent re-derivation of a residual critique's category, used to guard the non-dismissable gate (spec §4, §6). Mirrors contracts.Classification. The independent classifier agent emits ONLY {category, rationale}; the harness merges its category with the reviewer's into the full record below (effective_category is consequential if EITHER category is consequential OR the two disagree).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["critique_id", "reviewer_category", "classifier_category", "effective_category", "consequential"],
+  "properties": {
+    "critique_id": {
+      "type": "string",
+      "description": "Id of the critique being classified, e.g. \"r3.c2\"."
+    },
+    "reviewer_category": {
+      "type": "string",
+      "description": "Category the reviewer (Codex) assigned to the critique.",
+      "enum": ["identification", "specification", "causal_overclaim", "presentation", "interpretation", "other"]
+    },
+    "classifier_category": {
+      "type": "string",
+      "description": "Category the independent classifier assigned from the claim + target text alone, with no knowledge of the reviewer's tag.",
+      "enum": ["identification", "specification", "causal_overclaim", "presentation", "interpretation", "other"]
+    },
+    "effective_category": {
+      "type": "string",
+      "description": "Best-guess substantive category: the consequential one when either side called a consequential class, else the reviewer's tag. In the pure-disagreement case (neither side consequential) this may remain non-consequential even though `consequential` is true; the driver then routes the critique under a consequential category for the gate.",
+      "enum": ["identification", "specification", "causal_overclaim", "presentation", "interpretation", "other"]
+    },
+    "consequential": {
+      "type": "boolean",
+      "description": "The non-dismissable gate flag. True when either the reviewer's or the classifier's category is in CONSEQUENTIAL_CLASSES {identification, specification, causal_overclaim}, OR the two categories disagree (escalation-on-disagreement). When true the residual may only be upheld or escalated, never dismissed. Decoupled from effective_category: it can be true while effective_category is non-consequential."
+    }
+  }
+}
