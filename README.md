@@ -1,8 +1,8 @@
 # applied-micro-skills
 
-Claude Code skills for empirical applied-microeconomics research: reproducibility auditing, LLM-assisted classification methods, event studies, data infrastructure (WRDS, Stata, pyfixest), and publication-grade tables, figures, and documents.
+Claude Code and Codex skills for empirical applied-microeconomics research: reproducibility auditing, LLM-assisted classification methods, event studies, data infrastructure (WRDS, Stata, pyfixest), and publication-grade tables, figures, and documents.
 
-Each skill is a self-contained folder that teaches [Claude Code](https://docs.anthropic.com/en/docs/claude-code) a workflow, a methodology, or a hard-won fix. Install the whole set as a plugin or copy individual skill folders — every skill stands alone, with no cross-skill dependencies.
+Each skill is a self-contained folder that teaches [Claude Code](https://docs.anthropic.com/en/docs/claude-code) or [Codex](https://developers.openai.com/codex/) a workflow, a methodology, or a hard-won fix. Install the whole set in either agent or copy individual skill folders — every skill stands alone, with no cross-skill dependencies.
 
 ## Contents
 
@@ -41,7 +41,7 @@ Each skill is a self-contained folder that teaches [Claude Code](https://docs.an
 
 ## What this repository is for
 
-Empirical research in applied micro runs through a long pipeline: raw data acquisition, classification and hand-coding (increasingly LLM-assisted), estimation, tables and figures, and finally a manuscript that co-authors and journals can consume. Errors compound quietly at every stage. The skills in this repository instrument that pipeline for Claude Code, with an emphasis on **verification**: checking that published numbers reproduce from the data, that machine-generated labels can be trusted, and that the plumbing between estimation output and camera-ready tables does not silently corrupt results.
+Empirical research in applied micro runs through a long pipeline: raw data acquisition, classification and hand-coding (increasingly LLM-assisted), estimation, tables and figures, and finally a manuscript that co-authors and journals can consume. Errors compound quietly at every stage. The skills in this repository instrument that pipeline for Claude Code and Codex, with an emphasis on **verification**: checking that published numbers reproduce from the data, that machine-generated labels can be trusted, and that the plumbing between estimation output and camera-ready tables does not silently corrupt results.
 
 The repository leads with its verification tooling. `adversarial-empirical-review` audits your own tables against your own data, and the LLM-methods cluster documents how to run classifier campaigns over research data without fooling yourself. Around that core sit the infrastructure skills (WRDS access, a pystata driver, pyfixest performance patterns, event-study methodology) and the output skills (estout-style LaTeX tables, Stata-look figures, verified citation placement, and document conversion).
 
@@ -85,7 +85,7 @@ Four scenarios, each showing what to say and what happens.
 
 Re-runs an empirical paper's pipeline — raw data through to LaTeX tables — in an isolated copy and verifies that the tables the independent run regenerates are identical to the ones in the manuscript. The concern it addresses is concrete: after an AI has cleaned data and generated analysis code, an audit that merely *reads* the code judges plausibility, while the question that matters is whether the exact numbers printed in the tables are the numbers this code produces from this data. The audit closes that gap mechanically, and the whole loop is incumbent-preserving because the costly error in empirical work is corrupting a result that was already correct.
 
-**Activation.** Manual-invoke only: run `/adversarial-empirical-review` or name the skill explicitly. It deliberately does not auto-trigger on generic "review my results" or "check my tables" requests, because a run is token-intensive (multi-round, with re-execution and judge panels).
+**Activation.** Manual-invoke only: run `/adversarial-empirical-review` in Claude Code, mention `$adversarial-empirical-review` in Codex, or name the skill explicitly. It deliberately does not auto-trigger on generic "review my results" or "check my tables" requests, because a run is token-intensive (multi-round, with re-execution and judge panels).
 
 Key capabilities:
 
@@ -97,7 +97,7 @@ Key capabilities:
 
 **Scope.** This is an empirical and code review — table numbers against what the pipeline computes. Research design, identification, interpretation, and prose are out of scope; the manuscript is read only to map paper Table numbers to fragment files.
 
-**Requirements.** Python 3.12+; the Codex CLI on `PATH` for the cross-model reviewer and judges; Claude Code as the orchestrator.
+**Requirements.** Python 3.12+; the Codex CLI on `PATH` for the reviewer and judges; Claude Code or Codex as the orchestrator.
 
 ### 2. LLM-assisted classification methods
 
@@ -320,7 +320,7 @@ Places pre-screened literature citations into a LaTeX or Word manuscript, or res
 
 **Citation integrity.** The skill never invents a citation. Placement draws exclusively from the `.xlsx` of screened references the author supplies; an optional verification pass checks each entry against OpenAlex and CrossRef (with Google Scholar as an additional cross-check when configured) and flags anything it cannot confirm; restyling reformats without re-sourcing. The bibliography is the author's — the skill's role is placement and formatting.
 
-**Activation.** Manual-invoke only: run `/cite-placement` or name the skill. It does not auto-trigger on general citation or footnote requests.
+**Activation.** Manual-invoke only: run `/cite-placement` in Claude Code, mention `$cite-placement` in Codex, or name the skill explicitly. It does not auto-trigger on general citation or footnote requests.
 
 Key capabilities:
 
@@ -388,7 +388,7 @@ Key capabilities:
 
 Turns a document that describes an article — a full manuscript, an abstract, or a proposal — into a deduplicated, relevance-ranked bibliography in which every entry has been confirmed to exist in a scholarly index. One command runs the pipeline: it reads the `.tex` or `.docx`, derives a research question with channel-specific search briefs and a query list, runs several deep-search engines concurrently, then merges and deduplicates the candidates. The failure mode it targets is specific to literature search built on language models, where a deep-research agent can return a reference that reads perfectly — plausible authors, title, year, even a syntactically valid DOI — for a paper that was never written. A verification pass therefore cross-checks every candidate against OpenAlex, Crossref, and Semantic Scholar and drops any that none can confirm, recording the dropped entries in a separate audit file; the DOI check is guarded so a fabricated title carrying a real-but-unrelated DOI still fails. What survives is screened for relevance against the research question and delivered as a ranked spreadsheet alongside RIS and BibTeX.
 
-**Activation.** Manual-invoke only: run `/lit-review-orchestrator` or name the skill explicitly. It does not auto-trigger on general "review the literature" requests.
+**Activation.** Manual-invoke only: run `/lit-review-orchestrator` in Claude Code, mention `$lit-review-orchestrator` in Codex, or name the skill explicitly. It does not auto-trigger on general "review the literature" requests.
 
 **Terms of service.** The Undermind stage automates a logged-in browser session against Undermind, a paid deep-search service with no public API, under your own paid account. Automated access may sit outside Undermind's terms of service, so this stage is used at your own risk under your own account. The pipeline does not depend on it: Undermind is opt-out (`--skip undermind`, or `--quick` to run SearchAPI Google Scholar alone), it degrades gracefully to the other channels when its credentials are absent, and two keyless channels — agent web search and a free OpenAlex/Crossref/Semantic Scholar index search — let the pipeline run with no search account at all.
 
@@ -403,14 +403,35 @@ Key capabilities:
 
 ## Installation
 
-### Option A — Claude Code plugin (recommended)
+### Claude Code plugin
 
 ```
 /plugin marketplace add kennethkhoocy/applied-micro-skills
 /plugin install applied-micro@applied-micro-skills
 ```
 
-### Option B — manual
+### Codex
+
+Clone the repository, then copy its skill folders into Codex's user
+skill directory:
+
+```bash
+git clone https://github.com/kennethkhoocy/applied-micro-skills
+mkdir -p ~/.agents/skills
+cp -R applied-micro-skills/plugins/applied-micro/skills/. ~/.agents/skills/
+```
+
+On Windows PowerShell, replace the last two commands with:
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\.agents\skills"
+Copy-Item -Recurse -Force "applied-micro-skills\plugins\applied-micro\skills\*" "$HOME\.agents\skills\"
+```
+
+Codex also supports symlinked skill folders. If a per-skill example uses
+`~/.claude/skills/`, substitute `~/.agents/skills/` when running it in Codex.
+
+### Manual Claude Code install
 
 ```
 git clone https://github.com/kennethkhoocy/applied-micro-skills
@@ -419,13 +440,13 @@ git clone https://github.com/kennethkhoocy/applied-micro-skills
 # folders required.
 ```
 
-Most skills trigger automatically when a task matches their description; the two exceptions, `adversarial-empirical-review` and `cite-placement`, are manual-invoke by design and run via `/adversarial-empirical-review` and `/cite-placement`. Restart Claude Code (or reload plugins) after a manual install so newly added skills are discovered.
+Most skills trigger automatically when a task matches their description; the two exceptions, `adversarial-empirical-review` and `cite-placement`, are manual-invoke by design. Use `/skill-name` in Claude Code or mention `$skill-name` in Codex. Restart the agent (or reload Claude Code plugins) if manually installed skills are not discovered immediately.
 
 ## Requirements
 
 ### Minimal install versus full stack
 
-The minimal install is Claude Code alone. Six of the eighteen skills are knowledge skills with nothing to install — `annotator-input-parity-check`, `llm-gold-bound-failure-check`, `llm-campaign-drift-gate`, `pyfixest-cupy64-absorbed-regressors`, `pyfixest-grid-sharding`, and `download-gated-pdfs` (the last needs only curl and pypdf for its verification step) — and they deliver their full value the moment the plugin is installed. The script-bearing skills need a working Python plus the libraries listed below, which most empirical researchers already have. The full stack adds the licensed and external pieces: a WRDS subscription for `wrds`, a licensed Stata installation for `stata`, pandoc and a LaTeX distribution for the document skills, a Chromium-family browser for `markdown-to-pdf`, and — only for `adversarial-empirical-review`'s cross-model reviewer — the Codex CLI. Each skill degrades independently: a missing external dependency disables that skill alone, never the set.
+The minimal install is Claude Code or Codex alone. Six of the eighteen skills are knowledge skills with nothing else to install — `annotator-input-parity-check`, `llm-gold-bound-failure-check`, `llm-campaign-drift-gate`, `pyfixest-cupy64-absorbed-regressors`, `pyfixest-grid-sharding`, and `download-gated-pdfs` (the last needs only curl and pypdf for its verification step) — and they deliver their full value as soon as the skills are installed. The script-bearing skills need a working Python plus the libraries listed below, which most empirical researchers already have. The full stack adds the licensed and external pieces: a WRDS subscription for `wrds`, a licensed Stata installation for `stata`, pandoc and a LaTeX distribution for the document skills, a Chromium-family browser for `markdown-to-pdf`, and — only for `adversarial-empirical-review`'s reviewer — the Codex CLI. Each skill degrades independently: a missing external dependency disables that skill alone, never the set.
 
 ### Per-skill dependency matrix
 
