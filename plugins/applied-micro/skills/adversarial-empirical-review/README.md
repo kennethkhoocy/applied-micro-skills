@@ -222,9 +222,10 @@ a benign default, and an infrastructure error halts before promotion.
 
 ### Orchestration and dispatch
 
-When invoked from Claude Code, the model is the **orchestrator**, but it does not improvise the
-control flow. `scripts/driver.py` owns every transition and persists state to `progress.json` after
-each step. The orchestrator steps the driver and fulfils the agent dispatches it asks for. Because
+When invoked from Claude Code — the end-to-end host assumed by the current dispatch contract — the
+model is the **orchestrator**, but it does not improvise the control flow. `scripts/driver.py` owns
+every transition and persists state to `progress.json` after each step. The orchestrator steps the
+driver and fulfils the agent dispatches it asks for. Because
 Python can launch a Codex subprocess but cannot launch a Claude subagent, the two families dispatch
 asymmetrically: the driver runs Codex roles inline and **pauses for the orchestrator** whenever it
 needs a Claude role.
@@ -386,8 +387,10 @@ As a Claude Code plugin (recommended):
 /plugin install applied-micro@applied-micro-skills
 ```
 
-Or manually: clone the repository and copy this folder into `~/.claude/skills/`. The skill is
-self-contained — nothing in it imports from a sibling skill at runtime.
+Or manually: clone the repository and copy this folder to
+`~/.claude/skills/adversarial-empirical-review/` for Claude Code or
+`~/.agents/skills/adversarial-empirical-review/` for Codex. The skill is self-contained — nothing
+in it imports from a sibling skill at runtime.
 
 ### Prerequisites
 
@@ -400,8 +403,9 @@ self-contained — nothing in it imports from a sibling skill at runtime.
   `encoding="utf-8", errors="replace"`, and a scrubbed environment. The model and reasoning effort
   are defaults in `scripts/dispatch.py`; adjust them there if your Codex account runs a different
   model tier.
-- **Claude Code** as the orchestrator. Claude roles (the drafter and the Claude member of a
-  cross-family panel) run via the **Agent tool**, never via `claude -p`.
+- **Claude Code** as the current end-to-end orchestrator. This remains required if Codex discovered
+  the skill. Claude roles (the drafter and the Claude member of a cross-family panel) run via the
+  **Agent tool**, never via `claude -p`.
 - **No cross-skill dependencies.** The small proven helpers shared with the adversarial-refinement
   family — `safe_io`, the Codex wrapper with the Windows flags, the cloud-sync-safe temp handling,
   and the encoding guards — are vendored into `scripts/`, so the run executes standalone in a local
@@ -418,10 +422,13 @@ inputs.
 
 ## How to invoke
 
-**Manual-invoke only.** Run `/adversarial-empirical-review`, or name the skill explicitly. It does
-not auto-trigger on generic "review my results", "check my tables", or manuscript-editing requests,
-and it is token-intensive (multi-round, re-execution, judge panels). Provide, or be prompted for, the
-path to a config JSON describing the project under review.
+**Manual-invoke only.** Run `/adversarial-empirical-review` in Claude Code,
+`$adversarial-empirical-review` in Codex, or name the skill explicitly. It does not auto-trigger on
+generic "review my results", "check my tables", or manuscript-editing requests, and it is
+token-intensive (multi-round, re-execution, judge panels). Codex can discover the skill and its
+review protocol, but the current automated driver still requires Claude Code to fulfill Claude
+subagent dispatches. Provide, or be prompted for, the path to a config JSON describing the project
+under review.
 
 ```bash
 cd skills/adversarial-empirical-review/scripts

@@ -19,12 +19,14 @@ operating-system processes and to amortize the fixed per-model costs.
   fixed-effect structures × domains) and you want the execution structure
   specified up front.
 
-## How it triggers in Claude Code
+## Using it in Claude Code and Codex
 
-This is an auto-activating knowledge skill. Claude Code loads it when a task
-matches a slow sequential model grid or when you are scoping a job that will run
-many regressions. There is nothing to run; the guidance shapes how the grid is
-executed.
+Install this folder at `~/.claude/skills/pyfixest-grid-sharding/` for Claude Code
+or `~/.agents/skills/pyfixest-grid-sharding/` for Codex. Both hosts discover
+this knowledge skill for a slow sequential model grid or when you are scoping a
+job that will run many regressions. Invoke it explicitly with
+`/pyfixest-grid-sharding` in Claude Code or `$pyfixest-grid-sharding` in Codex.
+There is nothing to run; the guidance shapes how the grid is executed.
 
 ## The core issue
 

@@ -20,11 +20,14 @@ and works on its own.
 - You are extending a cached scoring pipeline with new items.
 - You see a step-change in scores at a resume boundary.
 
-## How it triggers in Claude Code
+## Using it in Claude Code and Codex
 
-The skill auto-triggers on resume-and-finish situations — "top up credits and
-finish the run," any incremental scoring against an existing response cache, or a
-suspected score discontinuity at a resume seam. You can also invoke it by name
+Install this folder at `~/.claude/skills/llm-campaign-drift-gate/` for Claude
+Code or `~/.agents/skills/llm-campaign-drift-gate/` for Codex. Both hosts
+discover it on resume-and-finish situations — "top up credits and finish the
+run," incremental scoring against an existing response cache, or a suspected
+score discontinuity at a resume seam. Invoke it explicitly with
+`/llm-campaign-drift-gate` in Claude Code or `$llm-campaign-drift-gate` in Codex
 before authorizing the resume spend.
 
 ## The gate

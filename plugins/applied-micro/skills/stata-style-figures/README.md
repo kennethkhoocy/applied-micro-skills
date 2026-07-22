@@ -17,12 +17,14 @@ look without hand-tuning matplotlib defaults on every script.
   scheme.
 - Restyling a figure while keeping its underlying data and encodings untouched.
 
-## How it triggers in Claude Code
+## Using it in Claude Code and Codex
 
-This is an auto-activating knowledge skill. Claude Code loads it when a task
-involves producing or restyling matplotlib figures, or when you explicitly ask
-for a Stata / `stcolor` look. There is no command to run and no manual
-invocation — the guidance is applied as figures are written.
+Install this folder at `~/.claude/skills/stata-style-figures/` for Claude Code or
+`~/.agents/skills/stata-style-figures/` for Codex. Both hosts discover this
+knowledge skill when a task involves producing or restyling matplotlib figures,
+or when you explicitly ask for a Stata / `stcolor` look. Invoke it explicitly
+with `/stata-style-figures` in Claude Code or `$stata-style-figures` in Codex;
+there is no separate command to run.
 
 ## What the skill provides
 

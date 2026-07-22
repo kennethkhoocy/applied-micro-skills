@@ -1,10 +1,10 @@
 # wrds
 
-A Claude Code skill for connecting to and querying **WRDS (Wharton Research Data Services)** from Python. Its central component is a fail-fast connection guard that validates your credentials offline before any network call and makes at most one authentication attempt, so an unattended agent session cannot trigger the repeated failed logins that lock a WRDS account. Alongside the guard, the skill documents the databases the author works with most (Compustat, CRSP, FactSet, I/B/E/S, and the SEC Analytics Suite) with query patterns, table maps, and identifier-linking recipes.
+A Claude Code and Codex skill for connecting to and querying **WRDS (Wharton Research Data Services)** from Python. Its central component is a fail-fast connection guard that validates your credentials offline before any network call and makes at most one authentication attempt, so an unattended agent session cannot trigger the repeated failed logins that lock a WRDS account. Alongside the guard, the skill documents the databases the author works with most (Compustat, CRSP, FactSet, I/B/E/S, and the SEC Analytics Suite) with query patterns, table maps, and identifier-linking recipes.
 
 ## When to use
 
-Claude Code loads this skill whenever a task involves WRDS, for example:
+Claude Code and Codex load this skill whenever a task involves WRDS, for example:
 
 - Downloading, querying, or exploring data from any WRDS-hosted database (Compustat, CRSP, FactSet, I/B/E/S, and others).
 - Working with WRDS tables or libraries, or joining WRDS datasets to one another.
@@ -12,9 +12,14 @@ Claude Code loads this skill whenever a task involves WRDS, for example:
 
 It is scoped to WRDS specifically and does not trigger on general SQL or database questions unrelated to WRDS.
 
-## How it triggers in Claude Code
+## Using it in Claude Code and Codex
 
-The skill's frontmatter description tells Claude Code when the skill is relevant. When your request matches (you mention WRDS, a WRDS library, or a WRDS-hosted dataset), Claude Code reads `SKILL.md` and follows its connection and query patterns automatically. You can also invoke it explicitly by naming the skill in your request. Once loaded, the skill instructs the agent to connect only through the bundled guard and never to call `wrds.Connection()` directly.
+Install this folder at `~/.claude/skills/wrds/` for Claude Code or
+`~/.agents/skills/wrds/` for Codex. Both hosts use the frontmatter description
+to discover WRDS tasks, then read `SKILL.md` and follow its connection and query
+patterns. Invoke it explicitly with `/wrds` in Claude Code, `$wrds` in Codex, or
+by naming the skill. Once loaded, it instructs the agent to connect only through
+the bundled guard and never to call `wrds.Connection()` directly.
 
 ## Requirements
 
@@ -85,7 +90,7 @@ Connection pattern used throughout the skill:
 
 ```python
 import sys
-sys.path.insert(0, "<path-to-skill>/wrds/scripts")   # e.g. ~/.claude/skills/wrds/scripts
+sys.path.insert(0, "<skills-directory>/wrds/scripts")   # ~/.claude/skills or ~/.agents/skills
 from wrds_connect import connect, WRDSAuthError
 
 try:
@@ -101,7 +106,7 @@ finally:
 
 ## Folder contents
 
-- **`SKILL.md`** — the instructions Claude Code loads: the fail-fast connection contract, the connection and schema-peek patterns, library and table maps for FactSet ownership tables and the SEC Analytics Suite (DEF 14A filings, CIK linking via `wciklink_*`), and query best practices (filter in SQL, cache to parquet, close connections).
+- **`SKILL.md`** — the instructions Claude Code or Codex loads: the fail-fast connection contract, the connection and schema-peek patterns, library and table maps for FactSet ownership tables and the SEC Analytics Suite (DEF 14A filings, CIK linking via `wciklink_*`), and query best practices (filter in SQL, cache to parquet, close connections).
 - **`scripts/wrds_connect.py`** — the connection guard: offline preflight, interactive-prompt suppression, single-attempt connect, and `WRDSAuthError`. Importable as a module (`connect`, `preflight`, `WRDSAuthError`) and runnable as a CLI (`--check` for an offline validation, no argument for one guarded live test).
 - **`scripts/peek_tables.py`** — a schema-exploration helper that prints columns, types, comments, and a few sample rows for a list of `(library, table)` pairs, faster than browsing the WRDS web manual. Edit its `TABLES` list for whatever you are exploring.
 - **`scripts/check_html_preservation.py`** — checks whether HTML markup is preserved in `wrds_sec_search.filing_*` payloads for a given table, form, and date range, since pre-processing varies by era and matters for parsing.

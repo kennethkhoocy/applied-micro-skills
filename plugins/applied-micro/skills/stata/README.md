@@ -1,10 +1,10 @@
 # stata
 
-A Claude Code skill that drives Stata through **pystata**, Stata's official Python integration, rather than shelling out to `.do` files or launching `StataBE-64.exe` as a subprocess. It keeps a single live Stata session inside the Python process, so commands and whole do-files run through `stata.run(...)`, data moves between Stata and pandas in memory without intermediate `.dta` files, stored results come back as plain Python dicts, and a failing command raises a real Python exception instead of leaving a log to parse. The skill was developed against **StataNow 19.5 BE**.
+A Claude Code and Codex skill that drives Stata through **pystata**, Stata's official Python integration, rather than shelling out to `.do` files or launching `StataBE-64.exe` as a subprocess. It keeps a single live Stata session inside the Python process, so commands and whole do-files run through `stata.run(...)`, data moves between Stata and pandas in memory without intermediate `.dta` files, stored results come back as plain Python dicts, and a failing command raises a real Python exception instead of leaving a log to parse. The skill was developed against **StataNow 19.5 BE**.
 
 ## When to use
 
-Claude Code loads this skill for statistical work where Stata is the natural tool, for example when a request:
+Claude Code and Codex load this skill for statistical work where Stata is the natural tool, for example when a request:
 
 - Asks to run Stata commands, generate Stata output, or run a `.do` file.
 - Estimates econometric models (regressions, IV, difference-in-differences, RDD, panel data, clustering, summary statistics, margins).
@@ -12,9 +12,15 @@ Claude Code loads this skill for statistical work where Stata is the natural too
 
 It is preferred over subprocess calls or do-file shelling for Stata work, including cases where the user does not mention pystata by name.
 
-## How it triggers in Claude Code
+## Using it in Claude Code and Codex
 
-The skill's frontmatter description tells Claude Code when it is relevant. When your request matches a Stata or econometrics task, Claude Code reads `SKILL.md` and follows its pystata patterns automatically; you can also invoke it by naming the skill. Once loaded, it directs the agent to configure pystata once and then run everything through the live session rather than batch-mode do-files.
+Install this folder at `~/.claude/skills/stata/` for Claude Code or
+`~/.agents/skills/stata/` for Codex. Both hosts use the frontmatter description
+to discover relevant Stata or econometrics tasks, then read `SKILL.md` and
+follow its pystata patterns. Invoke it explicitly with `/stata` in Claude Code,
+`$stata` in Codex, or by naming the skill. Once loaded, it directs the agent to
+configure pystata once and run everything through the live session rather than
+batch-mode do-files.
 
 ## Requirements
 
@@ -48,7 +54,7 @@ from pystata import stata
 
 ```python
 import sys
-sys.path.insert(0, "<path-to-skill>/stata/scripts")   # e.g. ~/.claude/skills/stata/scripts
+sys.path.insert(0, "<skills-directory>/stata/scripts")   # ~/.claude/skills or ~/.agents/skills
 import stata_runner as sr
 
 sr.init(stata_dir=r"C:\Program Files\Stata19", edition="se")   # your install and license
@@ -62,7 +68,7 @@ The helper is a convenience for scripts that make several Stata calls; the three
 
 ## Folder contents
 
-- **`SKILL.md`** — the instructions Claude Code loads: the "always go through pystata" rule, setup, running commands and do-files, capturing output, error handling (a failing command raises `SystemError` ending in the Stata return code, e.g. `r(111);`), in-memory data exchange with pandas and named frames, reading stored `r()`/`e()`/`s()` results, BE edition constraints, and applied-microeconomics workflow conventions.
+- **`SKILL.md`** — the instructions Claude Code or Codex loads: the "always go through pystata" rule, setup, running commands and do-files, capturing output, error handling (a failing command raises `SystemError` ending in the Stata return code, e.g. `r(111);`), in-memory data exchange with pandas and named frames, reading stored `r()`/`e()`/`s()` results, BE edition constraints, and applied-microeconomics workflow conventions.
 - **`scripts/stata_runner.py`** — the optional helper: lazy one-time configuration, plus thin wrappers for running commands (`run`), executing do-files (`do_file`), moving data to and from pandas (`to_stata`, `from_stata`, `to_frame`, `from_frame`), and reading stored results (`ereturn`, `rreturn`, `sreturn`).
 - **`references/pystata-api.md`** — extended pystata API reference (output-file teeing, full data-exchange options, the `sfi` module for reading and writing Stata objects inside `python:` blocks).
 - **`evals/evals.json`** — evaluation cases for the skill.

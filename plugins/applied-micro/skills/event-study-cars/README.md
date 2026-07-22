@@ -1,8 +1,8 @@
 # event-study-cars
 
-A Claude Code skill that encodes a complete, publication-grade methodology for
-computing **Cumulative Abnormal Returns (CARs)** and their test statistics. It
-is, in essence, a **language-agnostic (Python-first) replication of
+A Claude Code and Codex skill that encodes a complete, publication-grade
+methodology for computing **Cumulative Abnormal Returns (CARs)** and their test
+statistics. It is, in essence, a **language-agnostic (Python-first) replication of
 `eventstudy2`** — the Stata package by **Thomas Kaspereit** — so that the same
 methodology can be implemented and audited outside Stata, in any market, asset
 class, or event type.
@@ -102,11 +102,10 @@ event-study-cars/
 
 ## Install
 
-This is a [Claude Code](https://claude.com/claude-code) skill. Install it by
-placing the folder in your skills directory; Claude discovers it automatically
-and activates it from its description (no manual loading needed).
+Install the folder in your host's skills directory. Claude Code and Codex
+discover it from its description and activate it for matching tasks.
 
-**Via the applied-micro-skills plugin** (recommended — installs the full skill set):
+**Claude Code plugin** (recommended for Claude Code; installs the full skill set):
 
 ```
 /plugin marketplace add kennethkhoocy/applied-micro-skills
@@ -117,17 +116,18 @@ and activates it from its description (no manual loading needed).
 
 ```bash
 git clone https://github.com/kennethkhoocy/applied-micro-skills
-# then copy plugins/applied-micro/skills/event-study-cars/ into ~/.claude/skills/
-# (Windows: %USERPROFILE%\.claude\skills\), or into a project's .claude/skills/
-# to share it with collaborators.
+# then copy plugins/applied-micro/skills/event-study-cars/ into:
+#   Claude Code: ~/.claude/skills/event-study-cars/
+#   Codex:       ~/.agents/skills/event-study-cars/
 ```
 
 Either way, the final path must end in `.../skills/event-study-cars/` with
-`SKILL.md` directly inside it. Restart Claude Code, or run `/reload-plugins`, to
-pick up a newly added skill mid-session.
+`SKILL.md` directly inside it. Restart the host or start a new session after a
+manual install; Claude Code can also run `/reload-plugins`.
 
-To confirm it loaded, ask Claude something like *"compute CARs with Patell and
-BMP tests"* — the skill should trigger.
+To confirm it loaded, ask the host something like *"compute CARs with Patell and
+BMP tests"*. Invoke it explicitly with `/event-study-cars` in Claude Code or
+`$event-study-cars` in Codex.
 
 ## Running the engine out of the box
 
@@ -210,11 +210,11 @@ drops straight into CI or a Makefile.
 The fastest path is to run the shipped engine directly (see *Running the engine
 out of the box* above) — it works on any returns data without writing new code.
 
-For methodology questions or audits, describe the task to Claude — *"compute CARs
-for these returns with FF3 and BMP/Kolari-Pynnonen tests"* or *"audit my existing
-event-study code"*. Claude runs `scripts/eventstudy.py` for the computation and
+For methodology questions or audits, describe the task to Claude Code or Codex —
+*"compute CARs for these returns with FF3 and BMP/Kolari-Pynnonen tests"* or
+*"audit my existing event-study code"*. The host runs `scripts/eventstudy.py` for the computation and
 reads `references/` for the formulas. The reference files also stand alone as a
-methodology desk reference, independent of Claude.
+methodology desk reference, independent of either host.
 
 ## References
 

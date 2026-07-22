@@ -26,12 +26,13 @@ research data without fooling yourself, but it stands on its own.
 - You are validating an extraction pipeline against labels that were transcribed
   from a source document.
 
-## How it triggers in Claude Code
+## Using it in Claude Code and Codex
 
-The skill auto-triggers: when a task matches the conditions above — designing or
-auditing a model against hand-coded labels, or diagnosing recall that collapses
-on a label subset — Claude Code loads it without an explicit request. You can
-also invoke it by name ("run the annotator input parity check") when you want
+Install this folder at `~/.claude/skills/annotator-input-parity-check/` for
+Claude Code or `~/.agents/skills/annotator-input-parity-check/` for Codex. Both
+hosts discover it when a task matches the conditions above. Invoke it explicitly
+with `/annotator-input-parity-check` in Claude Code,
+`$annotator-input-parity-check` in Codex, or by naming the skill when you want
 the parity question asked before any other diagnosis.
 
 ## What it has you do

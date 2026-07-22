@@ -19,12 +19,15 @@ backend switch and how to verify the estimates you actually care about.
 - Diffing regression outputs before and after a backend change.
 - Any code that parses a pyfixest text report by line position.
 
-## How it triggers in Claude Code
+## Using it in Claude Code and Codex
 
-This is an auto-activating knowledge skill. Claude Code loads it when a task
-matches the conditions above — for example, when a backend change alters a
-coefficient table or when absorbed-regressor rows appear unexpectedly. There is
-nothing to run; the guidance is applied while diagnosing or writing the code.
+Install this folder at
+`~/.claude/skills/pyfixest-cupy64-absorbed-regressors/` for Claude Code or
+`~/.agents/skills/pyfixest-cupy64-absorbed-regressors/` for Codex. Both hosts
+discover this knowledge skill when a task matches the conditions above. Invoke
+it explicitly with `/pyfixest-cupy64-absorbed-regressors` in Claude Code or
+`$pyfixest-cupy64-absorbed-regressors` in Codex. There is nothing to run; the
+guidance is applied while diagnosing or writing the code.
 
 ## The core issue
 
