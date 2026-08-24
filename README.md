@@ -32,7 +32,6 @@ Each skill is a self-contained folder that teaches [Claude Code](https://docs.an
     - [latex-to-word](#latex-to-word)
     - [markdown-to-pdf](#markdown-to-pdf)
     - [download-gated-pdfs](#download-gated-pdfs)
-    - [lit-review-orchestrator](#lit-review-orchestrator)
 - [Installation](#installation)
 - [Requirements](#requirements)
 - [Responsible use](#responsible-use)
@@ -47,9 +46,9 @@ The repository leads with its verification tooling. `adversarial-empirical-revie
 
 ## How the skills fit together
 
-The eighteen skills are a toolchain, ordered along the same pipeline an empirical paper travels.
+The seventeen skills are a toolchain, ordered along the same pipeline an empirical paper travels.
 
-**Data acquisition.** A project begins with the literature: `lit-review-orchestrator` takes a `.tex` or `.docx` describing the article, extracts a search plan, runs several deep-search engines concurrently, and returns a deduplicated, relevance-screened bibliography in which every entry has been confirmed to exist in a scholarly index. Once the reference base is set, `wrds` connects to Wharton Research Data Services through a fail-fast guard that cannot lock your account with retried logins, and documents query patterns for Compustat, CRSP, FactSet, and I/B/E/S. When source documents live behind bot-gated publisher sites, `download-gated-pdfs` retrieves the actual PDF binary through the Wayback Machine's raw-content endpoint.
+**Data acquisition.** A project begins with the literature, which is handled by the companion standalone repository [lit-review-orchestrator](https://github.com/kennethkhoocy/lit-review-orchestrator), a Claude Code and Codex skill that turns a manuscript, abstract, or proposal into a verified, relevance-ranked bibliography. Once the reference base is set, `wrds` connects to Wharton Research Data Services through a fail-fast guard that cannot lock your account with retried logins, and documents query patterns for Compustat, CRSP, FactSet, and I/B/E/S. When source documents live behind bot-gated publisher sites, `download-gated-pdfs` retrieves the actual PDF binary through the Wayback Machine's raw-content endpoint.
 
 **Classification and labeling.** Five skills cover the life cycle of an LLM classification campaign in order. Before any model is built, `annotator-input-parity-check` forces the question "what did the human labelers actually read?", because a model scored against labels produced from a document it never saw has a hard recall ceiling no prompt can fix. While the campaign runs, `asyncopenai-concurrency-httpx-pool` removes the silent throughput ceiling in AsyncOpenAI batch scorers. When a paused campaign is resumed days later, `llm-campaign-drift-gate` requires a cheap canary before production spend, so a provider-side model change cannot splice two scorers into one variable. When a validation gate fails, `llm-gold-bound-failure-check` diagnoses whether any prompt revision could pass it before money is spent. And when disputed cases go to a human, `adjudication-sheets` builds ruling sheets whose evidence is byte-identical to what the classifier saw, rather than a truncated preview.
 
@@ -337,7 +336,6 @@ Key capabilities:
 | [`latex-to-word`](plugins/applied-micro/skills/latex-to-word/) | High-fidelity conversion between LaTeX and Word in both directions, plus assembly of `.tex` from mixed sources. |
 | [`markdown-to-pdf`](plugins/applied-micro/skills/markdown-to-pdf/) | Converts Markdown to a polished PDF with every image embedded and verified. |
 | [`download-gated-pdfs`](plugins/applied-micro/skills/download-gated-pdfs/) | Retrieves the actual PDF binary from bot-gated sites via the Wayback Machine's raw-content endpoint. |
-| [`lit-review-orchestrator`](plugins/applied-micro/skills/lit-review-orchestrator/) | Document-driven literature search: extracts a search plan from a `.tex`/`.docx`, runs several deep-search engines, and returns a deduplicated, relevance-screened bibliography with every entry verified against a scholarly index. |
 
 #### latex-to-word
 
@@ -384,23 +382,6 @@ Key capabilities:
 
 **Requirements.** curl (or an equivalent HTTP client), pypdf for verification, and network access to `web.archive.org`.
 
-#### lit-review-orchestrator
-
-Turns a document that describes an article — a full manuscript, an abstract, or a proposal — into a deduplicated, relevance-ranked bibliography in which every entry has been confirmed to exist in a scholarly index. One command runs the pipeline: it reads the `.tex` or `.docx`, derives a research question with channel-specific search briefs and a query list, runs several deep-search engines concurrently, then merges and deduplicates the candidates. The failure mode it targets is specific to literature search built on language models, where a deep-research agent can return a reference that reads perfectly — plausible authors, title, year, even a syntactically valid DOI — for a paper that was never written. A verification pass therefore cross-checks every candidate against OpenAlex, Crossref, and Semantic Scholar and drops any that none can confirm, recording the dropped entries in a separate audit file; the DOI check is guarded so a fabricated title carrying a real-but-unrelated DOI still fails. What survives is screened for relevance against the research question and delivered as a ranked spreadsheet alongside RIS and BibTeX.
-
-**Activation.** Manual-invoke only: run `/lit-review-orchestrator` in Claude Code, mention `$lit-review-orchestrator` in Codex, or name the skill explicitly. It does not auto-trigger on general "review the literature" requests.
-
-**Terms of service.** The Undermind stage automates a logged-in browser session against Undermind, a paid deep-search service with no public API, under your own paid account. Automated access may sit outside Undermind's terms of service, so this stage is used at your own risk under your own account. The pipeline does not depend on it: Undermind is opt-out (`--skip undermind`, or `--quick` to run SearchAPI Google Scholar alone), it degrades gracefully to the other channels when its credentials are absent, and two keyless channels — agent web search and a free OpenAlex/Crossref/Semantic Scholar index search — let the pipeline run with no search account at all.
-
-Key capabilities:
-
-- Document-driven planning: Stage 0 extracts the research question, per-channel search briefs, and the Google Scholar query list from the manuscript text, so the search reflects the article rather than a hand-typed keyword string.
-- Several deep-search engines fused into one list: Undermind, Gemini Deep Research, and SearchAPI.io Google Scholar run concurrently, with opt-in Google Scholar Labs, SSRN, NBER, HeinOnline, and Semantic Scholar citation chaining for extra coverage.
-- Verification by default: the anti-hallucination pass confirms each candidate against three scholarly indexes and drops what none can confirm, distinguishing an index outage (kept and tagged) from a genuine absence (dropped) and keeping the full set when more than thirty percent of papers cannot be checked.
-- Agent-layer reasoning with no Anthropic API key: plan extraction, dedup judgments, relevance screening, keyless web search, and Undermind's clarifying answers are handed to the agent through an emit/ingest seam, with an autonomous Sonnet/DeepSeek path (`orchestrator.py`) retained for unattended runs.
-
-**Requirements.** Python 3.10+ and the packages in the skill's `requirements.txt` (python-docx, playwright, requests, aiohttp, openpyxl, among others), plus Playwright's Chromium build (`playwright install chromium`) for the Undermind and Scholar Labs browser drivers. The Undermind stage needs an Undermind account, and the Google Scholar stage needs a `SEARCHAPI_API_KEY`; `GEMINI_API_KEY` unlocks Gemini Deep Research. None of these is strictly required — the keyless web-search and free-index channels find and verify real papers with no account, while verification and enrichment draw on the free OpenAlex/Crossref/Semantic Scholar pools. `SCHOLAR_EMAIL`/`SCHOLAR_PASSWORD` add opt-in Scholar Labs, and `ANTHROPIC_API_KEY` is used only by the unattended fallback.
-
 ## Installation
 
 ### Claude Code plugin
@@ -446,7 +427,7 @@ Most skills trigger automatically when a task matches their description; the two
 
 ### Minimal install versus full stack
 
-The minimal install is Claude Code or Codex alone. Six of the eighteen skills are knowledge skills with nothing else to install — `annotator-input-parity-check`, `llm-gold-bound-failure-check`, `llm-campaign-drift-gate`, `pyfixest-cupy64-absorbed-regressors`, `pyfixest-grid-sharding`, and `download-gated-pdfs` (the last needs only curl and pypdf for its verification step) — and they deliver their full value as soon as the skills are installed. The script-bearing skills need a working Python plus the libraries listed below, which most empirical researchers already have. The full stack adds the licensed and external pieces: a WRDS subscription for `wrds`, a licensed Stata installation for `stata`, pandoc and a LaTeX distribution for the document skills, a Chromium-family browser for `markdown-to-pdf`, and — only for Claude Code runs of `adversarial-empirical-review`'s cross-model review — the Codex CLI. Each skill degrades independently: a missing external dependency disables that skill alone, never the set.
+The minimal install is Claude Code or Codex alone. Six of the seventeen skills are knowledge skills with nothing else to install — `annotator-input-parity-check`, `llm-gold-bound-failure-check`, `llm-campaign-drift-gate`, `pyfixest-cupy64-absorbed-regressors`, `pyfixest-grid-sharding`, and `download-gated-pdfs` (the last needs only curl and pypdf for its verification step) — and they deliver their full value as soon as the skills are installed. The script-bearing skills need a working Python plus the libraries listed below, which most empirical researchers already have. The full stack adds the licensed and external pieces: a WRDS subscription for `wrds`, a licensed Stata installation for `stata`, pandoc and a LaTeX distribution for the document skills, a Chromium-family browser for `markdown-to-pdf`, and — only for Claude Code runs of `adversarial-empirical-review`'s cross-model review — the Codex CLI. Each skill degrades independently: a missing external dependency disables that skill alone, never the set.
 
 ### Per-skill dependency matrix
 
@@ -469,7 +450,6 @@ The minimal install is Claude Code or Codex alone. Six of the eighteen skills ar
 | `latex-to-word` | python-docx, lxml; PyMuPDF, Pillow optional | pandoc; LaTeX distribution (xelatex, latexmk); Word or LibreOffice optional for QA |
 | `markdown-to-pdf` | pypdf (optional, for verification) | pandoc; Chrome/Chromium/Edge |
 | `download-gated-pdfs` | pypdf | curl; access to web.archive.org |
-| `lit-review-orchestrator` | Python 3.10+; python-docx, playwright, requests, aiohttp, openpyxl (full list in `requirements.txt`) | Chromium via `playwright install chromium`; Undermind account for the Undermind stage; `SEARCHAPI_API_KEY` for Google Scholar; optional `GEMINI_API_KEY`, Scholar login, and `ANTHROPIC_API_KEY` (unattended fallback). Runs keyless via web and free-index search. |
 
 Each skill's own README carries the authoritative details, version notes, and platform caveats.
 
