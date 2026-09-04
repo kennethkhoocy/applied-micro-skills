@@ -17,9 +17,16 @@ Importable:           from scripts.launcher import launch
 """
 
 import json
+import sys
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
+
+_DIR = Path(__file__).resolve().parent
+if str(_DIR) not in sys.path:
+    sys.path.insert(0, str(_DIR))
+
+from short_form import detect_newline, write_tex  # noqa: E402
 
 MANUSCRIPT_FILETYPES = [
     ("Manuscripts", "*.tex *.docx"),
@@ -51,6 +58,20 @@ STYLE_MAP = {
 
 def _style_id(combo: ttk.Combobox) -> str:
     return STYLE_IDS[STYLE_OPTIONS.index(combo.get())]
+
+
+def _restore_short_forms(reorder_mod, tex_path: Path, registry) -> None:
+    """Expand a manuscript's short forms back to full citations, in place.
+
+    Kept at module level (and out of the GUI closure) so the write can be
+    exercised headlessly: it must return the manuscript in the newline
+    convention it arrived in, not the platform's.
+    """
+    tex_path = Path(tex_path)
+    newline = detect_newline(tex_path)
+    tex = tex_path.read_text(encoding="utf-8")
+    tex_restored = reorder_mod.reverse_short_forms(tex, registry)
+    write_tex(tex_path, tex_restored, newline)
 
 
 def launch() -> dict | None:
@@ -221,8 +242,19 @@ def launch() -> dict | None:
         variable=verify_var,
     ).grid(row=4, column=0, columnspan=2, sticky="w", pady=3)
 
+    pincite_var = tk.BooleanVar(value=False)
+    ttk.Checkbutton(
+        place_frame, text="Insert pincites (downloads PDFs via OA/LibKey/EZproxy)",
+        variable=pincite_var,
+    ).grid(row=5, column=0, columnspan=2, sticky="w", pady=3)
+
+    ttk.Label(place_frame, text="Manual PDF folder (optional, <cite_key>.pdf):").grid(
+        row=6, column=0, sticky="w", padx=(0, 8), pady=3)
+    pdf_folder_entry = ttk.Entry(place_frame, width=48)
+    pdf_folder_entry.grid(row=6, column=1, sticky="ew", pady=3)
+
     place_btn_frame = ttk.Frame(place_frame)
-    place_btn_frame.grid(row=5, column=0, columnspan=3, sticky="e", pady=(6, 0))
+    place_btn_frame.grid(row=7, column=0, columnspan=3, sticky="e", pady=(6, 0))
     run_btn = ttk.Button(place_btn_frame, text="Run Placement")
     run_btn.pack(side="right")
 
@@ -302,9 +334,7 @@ def launch() -> dict | None:
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         registry = mod.load_registry(plan_dir)
-        tex = p.read_text(encoding="utf-8")
-        tex_restored = mod.reverse_short_forms(tex, registry)
-        p.write_text(tex_restored, encoding="utf-8")
+        _restore_short_forms(mod, p, registry)
         spec2 = importlib.util.spec_from_file_location("short_form", script_dir / "short_form.py")
         sf_mod = importlib.util.module_from_spec(spec2)
         spec2.loader.exec_module(sf_mod)
@@ -454,6 +484,8 @@ def launch() -> dict | None:
             "citation_style": _style_id(place_style_combo),
             "citation_mode": "comprehensive" if mode_combo.get() == "Comprehensive" else "selective",
             "verify_citations": verify_var.get(),
+            "pincites": pincite_var.get(),
+            "pdf_folder": pdf_folder_entry.get().strip() or None,
         }
         _write_config(config, out)
         result = config

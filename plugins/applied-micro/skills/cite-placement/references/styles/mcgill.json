@@ -24,5 +24,6 @@
   },
   "llm_prompt_context": {
     "short_form_description": "McGill Guide short-form: 'Ibid' (italicized, no period) for immediately preceding; 'supra note N' (roman, not italicized) for earlier references. Hereinafter uses bracket notation."
-  }
+  },
+  "pincite": {"id_suffix": " at {pages}", "supra_suffix": " at {pages}"}
 }

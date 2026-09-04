@@ -279,7 +279,7 @@ Key capabilities:
 |---|---|
 | [`latex-empirical-tables`](plugins/applied-micro/skills/latex-empirical-tables/) | Build, fix, and diagnose estout-style LaTeX regression tables with a standard empirical-economics preamble. |
 | [`stata-style-figures`](plugins/applied-micro/skills/stata-style-figures/) | Styles matplotlib figures to the Stata (`stcolor`) look for consistent publication figures. |
-| [`cite-placement`](plugins/applied-micro/skills/cite-placement/) | Places citations from a user-supplied, verified bibliography into a manuscript; never invents a reference. |
+| [`cite-placement`](plugins/applied-micro/skills/cite-placement/) | Places citations from a user-supplied, verified bibliography into a manuscript and adds verified pinpoint page citations to footnoted works; never invents a reference. Also published standalone at [`kennethkhoocy/cite-placement`](https://github.com/kennethkhoocy/cite-placement). |
 
 #### latex-empirical-tables
 
@@ -315,7 +315,7 @@ Key capabilities:
 
 #### cite-placement
 
-Places pre-screened literature citations into a LaTeX or Word manuscript, or restyles the citations already in one, through a single launcher with three modes: inline placement (`\cite{}`/`\citet{}`/`\citep{}` with a compiled `references.bib`, for author-date journals), footnote placement (formatted `\footnote{}` or native Word footnotes with legal/notes styles — Bluebook, OSCOLA, Chicago, APA, McGill — and Id./supra short forms), and restyle (convert existing footnote citations between styles). A placement run maps the manuscript at paragraph level, ingests the screened spreadsheet into BibTeX, plans placements with parallel sub-agents, inserts into a fresh copy, and compiles.
+Places pre-screened literature citations into a LaTeX or Word manuscript, or restyles the citations already in one, through a single launcher with three modes: inline placement (`\cite{}`/`\citet{}`/`\citep{}` with a compiled `references.bib`, for author-date journals), footnote placement (formatted `\footnote{}` or native Word footnotes with legal/notes styles — Bluebook, OSCOLA, Chicago, APA, McGill — and Id./supra short forms), and restyle (convert existing footnote citations between styles). A placement run maps the manuscript at paragraph level, ingests the screened spreadsheet into BibTeX, plans placements with parallel sub-agents, inserts into a fresh copy, and compiles. An optional pincite pass (`.tex`, also usable standalone on author-written citations) then acquires each cited work's full text, verifies its printed-page map against the PDF's own folios, locates a verbatim supporting passage with a capped fan-out of locator agents, and rewrites the citation with the exact page; a page is written only from a quote that code re-finds on a verified map.
 
 **Citation integrity.** The skill never invents a citation. Placement draws exclusively from the `.xlsx` of screened references the author supplies; an optional verification pass checks each entry against OpenAlex and CrossRef (with Google Scholar as an additional cross-check when configured) and flags anything it cannot confirm; restyling reformats without re-sourcing. The bibliography is the author's — the skill's role is placement and formatting.
 
@@ -326,8 +326,9 @@ Key capabilities:
 - Three pipelines behind one Tkinter launcher, each with its own phased workflow and a human-in-the-loop approval gate for placements.
 - Reference verification against authoritative databases before anything is placed.
 - Style packs and short-form post-processing for the footnote styles, plus utilities to strip placed citations or regenerate cross-references after manual edits.
+- Pincites with a verbatim-or-nothing rule: full texts via open access, LibKey, an institutional EZproxy session, or a manual PDF folder; folio-verified page maps (star pagination or paragraph numbers for judgments); abstracts and introductions banned as support; journaled, reversible writes and a per-target outcome report.
 
-**Requirements.** Python 3.10+ with openpyxl; a LaTeX distribution (pdflatex with bibtex/biber for inline mode, xelatex for footnote and restyle modes); `python-docx`, `lxml`, and `pydantic` additionally for `.docx` manuscripts; an optional `SEARCHAPI_API_KEY` for the Google Scholar cross-check.
+**Requirements.** Python 3.10+ with openpyxl; a LaTeX distribution (pdflatex with bibtex/biber for inline mode; footnote, restyle and pincite runs compile with the manuscript's own engine); `python-docx`, `lxml`, and `pydantic` additionally for `.docx` manuscripts; an optional `SEARCHAPI_API_KEY` for the Google Scholar cross-check; for pincites, `pymupdf`, `playwright`, an `EXA_API_KEY`, and the institutional-access variables listed in the skill's README.
 
 ### 5. Sources, documents, and delivery
 
@@ -446,7 +447,7 @@ The minimal install is Claude Code or Codex alone. Six of the seventeen skills a
 | `pyfixest-grid-sharding` | pyfixest (cupy optional) | GPU optional |
 | `latex-empirical-tables` | — | LaTeX distribution |
 | `stata-style-figures` | matplotlib | Arial for exact parity (fallbacks included) |
-| `cite-placement` | openpyxl; python-docx, lxml, pydantic for `.docx` | LaTeX distribution; optional `SEARCHAPI_API_KEY` |
+| `cite-placement` | openpyxl; python-docx, lxml, pydantic for `.docx`; pymupdf, playwright for pincites | LaTeX distribution; optional `SEARCHAPI_API_KEY`; `EXA_API_KEY` and institutional EZproxy variables for pincite acquisition |
 | `latex-to-word` | python-docx, lxml; PyMuPDF, Pillow optional | pandoc; LaTeX distribution (xelatex, latexmk); Word or LibreOffice optional for QA |
 | `markdown-to-pdf` | pypdf (optional, for verification) | pandoc; Chrome/Chromium/Edge |
 | `download-gated-pdfs` | pypdf | curl; access to web.archive.org |

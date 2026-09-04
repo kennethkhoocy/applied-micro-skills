@@ -43,6 +43,164 @@ _DEFAULT_MERGE_CONFIG = {
 
 MARKER = "%CITE-PLACED"
 
+
+# ── Line endings and LaTeX comment lines ─────────────────────────────
+#
+# Kept local rather than imported from short_form.py, which pulls in the whole
+# pincite package; the definitions are the same ones and short_form.py is the
+# reference copy.
+
+
+def detect_newline(path: str | Path) -> str:
+    r"""The terminator a file already uses: ``\r\n``, ``\n``, or ``\r``.
+
+    ``read_text`` translates every terminator to ``\n`` and ``write_text``
+    translates it back to ``os.linesep``, so on Windows a single merge over an
+    LF manuscript rewrites every line in the file.
+
+    A file whose terminators disagree has no convention to preserve, and
+    picking one silently normalises every line that used the other:
+    ``b"A\r\nB\n"`` came back as ``b"A\r\nB\r\n"``. Such a file is refused —
+    ``ValueError``, naming it — for the operator to normalise first.
+    """
+    try:
+        data = Path(path).read_bytes()
+    except OSError:
+        return "\n"
+    crlf = data.count(b"\r\n")
+    lf = data.count(b"\n") - crlf          # bare LF, CRLF's own excluded
+    cr = data.count(b"\r") - crlf          # bare CR, likewise
+    found = [name for name, count in
+             (("CRLF", crlf), ("LF", lf), ("CR", cr)) if count]
+    if len(found) > 1:
+        raise ValueError(
+            f"{path}: mixed line endings ({', '.join(found)}). "
+            f"Normalize the file to one convention before running this "
+            f"pipeline — rewriting it under a guessed convention would "
+            f"silently reformat every line that used the other."
+        )
+    if crlf:
+        return "\r\n"
+    if cr:
+        return "\r"
+    return "\n"
+
+
+def write_tex(path: str | Path, text: str, newline: str = "\n") -> None:
+    """Write `text`, terminating every line with `newline` rather than
+    whatever the platform would have chosen."""
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    Path(path).write_text(text, encoding="utf-8", newline=newline)
+
+
+def iter_comments(text: str):
+    r"""(start, end) of every LaTeX comment, from its ``%`` to the end of its
+    line, the newline excluded. An escaped ``\%`` is not a comment."""
+    i, n = 0, len(text)
+    while i < n:
+        ch = text[i]
+        if ch == "\\":
+            i += 2                    # \% and \\ alike: the next char is consumed
+            continue
+        if ch == "%":
+            j = text.find("\n", i)
+            j = n if j < 0 else j
+            yield i, j
+            i = j + 1
+            continue
+        i += 1
+
+
+def ends_in_comment(text: str) -> bool:
+    """True when `text` stops inside a comment, so whatever is appended to it
+    would be commented out."""
+    last = None
+    for span in iter_comments(text):
+        last = span
+    return last is not None and last[1] >= len(text)
+
+
+def marker_block(text: str) -> str:
+    """The %CITE-PLACED marker lines in `text`, as a newline-terminated block.
+
+    A marker owns its whole line, so it can be lifted out of a footnote body
+    wherever it sits — above the citation, or trailing it after a previous
+    merge — and re-emitted ahead of the citation it heads. Only the marker
+    travels; an ordinary comment stays where the author put it.
+    """
+    return "".join(
+        text[a:b].rstrip("\r") + "\n"
+        for a, b in iter_comments(text)
+        if text[a:b].startswith(MARKER)
+    )
+
+
+def strip_marker_comments(text: str) -> str:
+    """`text` with every %CITE-PLACED comment removed, the line it owned too.
+
+    The complement of `marker_block`: a body the markers have been lifted out
+    of takes its end punctuation on the citation itself rather than on a line
+    below the marker, and re-emitting the block neither duplicates a marker nor
+    strands one where `strip_citations.py` cannot see it.
+    """
+    out: list[str] = []
+    prev = 0
+    for a, b in iter_comments(text):
+        if not text[a:b].startswith(MARKER):
+            continue
+        out.append(text[prev:a])
+        prev = b + 1 if text[b:b + 1] == "\n" else b
+    out.append(text[prev:])
+    return "".join(out)
+
+
+def split_leading_markers(text: str) -> tuple[str, str, str]:
+    """(the %CITE-PLACED lines `text` opens with, the ordinary comment lines it
+    opens with, the text after its head comments).
+
+    Every leading comment line comes off the body and every one comes back: the
+    markers as furniture the merge re-emits at the head, an ordinary comment as
+    the author's own text, re-emitted where it was. Handing back only the
+    markers deleted those notes — text the pre-marker merge carried through
+    untouched, on marker-free manuscripts included.
+    """
+    lines: list[str] = []
+    pos, n = 0, len(text)
+    while True:
+        i = pos
+        while i < n and text[i] in " \t\r\n":
+            i += 1
+        if i >= n or text[i] != "%":
+            break
+        j = text.find("\n", i)
+        j = n if j < 0 else j
+        lines.append(text[i:j].rstrip("\r"))
+        pos = min(j + 1, n)
+
+    def block(kept: list[str]) -> str:
+        return "".join(ln + "\n" for ln in kept)
+
+    return (block([ln for ln in lines if ln.startswith(MARKER)]),
+            block([ln for ln in lines if not ln.startswith(MARKER)]),
+            text[pos:])
+
+
+def join_citation_parts(parts: list[str], sep: str) -> str:
+    """Join citation parts, keeping any leading comment line at column 0.
+
+    A marker joined behind ``"; "`` would trail the previous citation on its
+    line, where it comments out everything after it.
+    """
+    out: list[str] = []
+    for i, part in enumerate(parts):
+        if i:
+            out.append(sep.rstrip() + "\n" if part.startswith("%") else sep)
+        if i < len(parts) - 1 and ends_in_comment(part):
+            part += "\n"
+        out.append(part)
+    return "".join(out)
+
+
 # Module-level state set by load_style_config()
 _signals: list[str] = list(_DEFAULT_SIGNALS)
 _signal_pattern: re.Pattern = re.compile(
@@ -185,15 +343,6 @@ def find_line_number(tex: str, pos: int) -> int:
     return tex[:pos].count("\n") + 1
 
 
-def strip_marker(content: str) -> str:
-    """Strip the %CITE-PLACED marker from footnote content if present."""
-    if content.startswith(MARKER + "\n"):
-        return content[len(MARKER) + 1:]
-    if content.startswith(MARKER):
-        return content[len(MARKER):]
-    return content
-
-
 def merge_group(footnotes: list[tuple[int, int, str]]) -> str:
     """Merge a group of adjacent footnote contents into a single footnote body.
 
@@ -202,34 +351,57 @@ def merge_group(footnotes: list[tuple[int, int, str]]) -> str:
     - First citation keeps its capitalized signal word
     - Subsequent citations' signal words become lowercase (if style uses signals)
     - End punctuation applied per style config
-    - If any constituent footnote had a %CITE-PLACED marker, the merged result
-      gets exactly one marker.
+    - Every constituent footnote's %CITE-PLACED marker survives, heading the
+      citation it headed before the merge — so N marked footnotes merge to one
+      footnote carrying N markers, not one. The merged footnote still opens
+      with a marker whenever any constituent had one, because that is the only
+      position `strip_citations.py` looks in; when the first constituent was
+      unmarked the marker is moved there rather than duplicated.
+    - Markers come off wherever they sit, not only off the head. A constituent
+      whose marker trailed its citation — the shape a previous merge leaves —
+      kept it in the body, where it headed nothing, hid from
+      `strip_citations.py`, and pushed the merged footnote's end punctuation
+      onto a line of its own below it. Punctuation is therefore settled on the
+      marker-free citation bodies, and the markers reattached around them.
+    - An ordinary comment is not furniture: it is the author's, and it stays at
+      the head of the citation it was written above.
     """
     sep = _merge_config.get("separator", "; ")
     lowercase_after_first = _merge_config.get("lowercase_signals_after_first", True)
     end_punct = _merge_config.get("end_punctuation", ".")
 
+    leads: list[str] = []
+    notes: list[str] = []
     parts: list[str] = []
-    has_marker = False
 
     for i, (start, end, content) in enumerate(footnotes):
-        if content.startswith(MARKER):
-            has_marker = True
-        content = strip_marker(content).strip()
-        if i == 0:
-            parts.append(strip_trailing_period(content))
-        else:
-            cleaned = strip_trailing_period(content)
-            if lowercase_after_first:
-                cleaned = lowercase_signal(cleaned)
-            parts.append(cleaned)
+        lead = marker_block(content)
+        _, note, body = split_leading_markers(strip_marker_comments(content))
+        cleaned = strip_trailing_period(body.strip())
+        if i and lowercase_after_first:
+            cleaned = lowercase_signal(cleaned)
+        leads.append(lead)
+        notes.append(note)
+        parts.append(cleaned)
 
-    merged = sep.join(parts)
+    if leads and not leads[0].startswith(MARKER):
+        for i, lead in enumerate(leads):
+            j = lead.find(MARKER)
+            if j < 0:
+                continue
+            k = lead.find("\n", j)
+            leads[i] = lead[:j] + lead[k + 1:]
+            leads[0] = lead[j:k + 1] + leads[0]
+            break
+
+    merged = join_citation_parts(
+        [l + n + p for l, n, p in zip(leads, notes, parts)], sep
+    )
+    if ends_in_comment(merged):
+        merged += "\n"  # or the comment eats the end punctuation
     if end_punct and not merged.endswith(end_punct):
         merged += end_punct
 
-    if has_marker:
-        return f"\\footnote{{{MARKER}\n{merged}}}"
     return f"\\footnote{{{merged}}}"
 
 
@@ -240,6 +412,7 @@ def process(input_path: str, output_path: str, style: str = "bluebook",
     Returns the number of merge operations performed.
     """
     load_style_config(style, skill_dir)
+    newline = detect_newline(input_path)
     tex = Path(input_path).read_text(encoding="utf-8")
 
     print(f"Phase 5 post-processing: Merging adjacent footnotes (style: {style})")
@@ -248,6 +421,8 @@ def process(input_path: str, output_path: str, style: str = "bluebook",
 
     if not groups:
         print("  No adjacent footnotes found. Nothing to merge.")
+        if str(Path(output_path)) != str(Path(input_path)):
+            write_tex(output_path, tex, newline)
         return 0
 
     total_merged = 0
@@ -276,7 +451,7 @@ def process(input_path: str, output_path: str, style: str = "bluebook",
         # Replace the entire group (from first \footnote{ to last }) with the merged version
         tex = tex[:group_start] + merged + tex[group_end:]
 
-    Path(output_path).write_text(tex, encoding="utf-8")
+    write_tex(output_path, tex, newline)
 
     print(f"  Total merge operations: {total_merged}")
     total_footnotes_consumed = sum(len(g) for g in groups)

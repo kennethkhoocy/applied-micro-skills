@@ -16,6 +16,8 @@ Read only the section relevant to the phase you are currently executing.
    - [Phase 3c — Consolidation](#phase-3c--consolidation)
 4. [Phase 4 — HITL Review](#phase-4--hitl-review)
 5. [Phase 5 — Execution](#phase-5--execution)
+5.5. [Phase 5.5 — Pincites (optional)](#phase-55--pincites-optional)
+6. [Phase 6 — Short-Form Post-Processing](#phase-6--short-form-post-processing)
 
 ---
 
@@ -72,7 +74,10 @@ Collect file paths from the user via a Tkinter GUI before running the pipeline.
 
 7. **Format routing**: Read `config["input_format"]`:
    - `"tex"` → standard LaTeX pipeline. Read/write `.tex` files with
-     `\footnote{}` commands. Compile with xelatex.
+     `\footnote{}` commands. Compile with the manuscript's own engine
+     (detect via scripts/core/tex_engine.py — author's build log, else
+     preamble; NEVER assume xelatex: a libertine+[T1]{fontenc} preamble
+     is pdflatex, and the wrong engine silently substitutes fonts).
    - `"docx"` → Word pipeline. Use `scripts/core/docx_support/` modules for
      reading manuscript content (extract_text.py), extracting existing
      footnotes (footnotes.py → extract_footnotes), and inserting new footnotes
@@ -85,7 +90,7 @@ Collect file paths from the user via a Tkinter GUI before running the pipeline.
      properties (italic, small caps) via converter.py.
 
    **Important**: When `input_format` is `"docx"`, skip all LaTeX-specific
-   steps: no xelatex compilation, no `%CITE-PLACED` markers, no
+   steps: no LaTeX compilation, no `%CITE-PLACED` markers, no
    `\bibliography{}` removal. The `.docx` format uses its own footnote
    numbering via OOXML.
 
@@ -1287,7 +1292,7 @@ Slots: N found, M filled, K unfilled; grep remaining % CITE: = K (matches unfill
 
 1. After all insertions, compile:
    ```
-   xelatex [file]
+   $(python "[skill-dir]/scripts/core/tex_engine.py" [file]) [file]
    ```
    One pass is sufficient — footnotes are self-contained text.
    **No `bibtex` or `biber` pass.**
@@ -1345,6 +1350,150 @@ When appending to an existing footnote:
 
 ---
 
+## Phase 5.5 — Pincites (optional)
+
+Runs only when `config["pincites"]` is true, after Phase 5's merge step and
+BEFORE Phase 6. `.tex` only. Spec: `references/pincite-pass-design.md`.
+
+### Steps
+
+1. Enumerate the pincite targets from the placed manuscript:
+   ```bash
+   python "[skill-dir]/scripts/pincite_pass.py" collect --config placement/run_config.json
+   ```
+   Works are typed `article` / `book` / `chapter` / `case` (see the spec's v2
+   section); case works get their reporter cite (`410 U.S. 113`) parsed from
+   the placed citation.
+2. Acquire each cited work's PDF (or, for cases, the opinion text):
+   ```bash
+   python "[skill-dir]/scripts/pincite_pass.py" acquire --config placement/run_config.json
+   ```
+   Run this via Bash `run_in_background` with a Monitor; it serializes proxied
+   downloads with delays. On `MfaRequired` in the log, rerun with `--headed`
+   and tell the user to complete the prompt in the browser window. Works the
+   cascade cannot fetch are reported `unacquired`; the user can drop
+   `<cite_key>.pdf` files into the config's `pdf_folder` directory and rerun
+   this step — the manual folder outranks every network route.
+   Books/chapters try cache → `pdf_folder` → the OA chain → an Exa-discovered
+   entitled publisher page (OUP/CUP/JSTOR) fetched through EZproxy — best
+   effort; expect some books to need a manual PDF. Cases use the generic
+   search route (cases ONLY — books/articles keep their cascades): one Exa
+   search on name + citation, top public pages fetched plainly (Firecrawl
+   fallback), identity-checked (party names + citation digits), cached as
+   `opinion.json` (fmt `text`) instead of a PDF. No proxy, no browser, no
+   API token; jurisdiction-agnostic by design, and a miss is a normal
+   `unacquired` row.
+3. Build the printed-page maps:
+   ```bash
+   python "[skill-dir]/scripts/pincite_pass.py" extract --config placement/run_config.json
+   ```
+   If it reports pages lacking text (scanned, no OCR layer), OCR those
+   works' `article.pdf` with the dolphin or docling skill (GPU), replace the
+   PDF in the cache, delete that work's `pages.json`, and rerun extract.
+   Book PDFs are mapped by anchor inference (pages outside the verified
+   folio envelope get `printed_page: null` and never receive pincites);
+   case opinions are split on star-pagination markers (`*116`) when the
+   text carries them, else on paragraph numbers (`[14]` — Commonwealth
+   judgments pinpoint by paragraph); neither → unverified, no pincites.
+4. **Locator subagents.** Read `placement/pincite/targets.jsonl` and
+   `quotes.jsonl` (if present); skip an occurrence_id already in quotes.jsonl
+   ONLY when its row's `context_hash` equals the current target's — a stale
+   hash means the manuscript was revised and the quote must be relocated
+   (apply refuses the old row, so skipping it would strand the target).
+   Group remaining targets by cite_key, keep only works whose
+   `<cache>/fulltext/<cite_key>/pages.json` has `"verified": true`, and
+   spawn general-purpose subagents (`model: "opus"`) with the prompt
+   template below — **AT MOST 8 AGENTS CONCURRENTLY** (the author, 2026-08-30:
+   more risks account rate limits; this cap governs every fleet this
+   skill spawns, locators included). On a real manuscript that means
+   sharding: split the works into ≤8 shards balanced by target count, one
+   agent per shard, each agent appending to its OWN
+   `quotes.shard-<i>.jsonl` (exactly one writer per file — concurrent
+   appends to a shared quotes.jsonl interleave), then merge the shards
+   key-idempotently into `placement/pincite/quotes.jsonl` before apply.
+   Left-over shards wait for a free slot rather than exceeding the cap.
+   Shard agents share ONE session scratchpad: any intermediate an agent
+   stages there must use a shard-unique filename (observed 2026-09-02:
+   two siblings clobbered each other's staged `quotes.json`).
+5. Insert the pincites and write the report:
+   ```bash
+   python "[skill-dir]/scripts/pincite_pass.py" apply --config placement/run_config.json
+   ```
+6. Print `placement/pincite/pincite_report.md`'s summary line to the user and
+   continue to Phase 6 (short forms pick pincites up from the citation text
+   automatically).
+
+### Locator sub-agent prompt template
+
+```
+You are locating pincites for citations to one work.
+
+Work: [AUTHORS], [TITLE], [JOURNAL / PUBLISHER / REPORTER CITE] ([YEAR]).
+Its full text, split by printed page, is the JSON file at:
+[CACHE]/fulltext/[CITE_KEY]/pages.json  (read the "pages" array:
+each element has "printed_page" and "text").
+
+For EACH target below, find the passage in the work that most directly
+supports the manuscript's proposition. Rules:
+- The quote MUST be copied VERBATIM from the work's text — copy/paste
+  exactly, including any OCR spacing artifacts. Never retype from memory.
+  "The work's text" means the cached `pages.json` `text` field, never raw
+  PyMuPDF `page.get_text()` output: the two differ in whitespace and the
+  verbatim gates are raw substring tests against pages.json (round 12,
+  2026-09-02). Slice from pages.json and test with `in` against it.
+- 1–3 sentences; prefer the single most direct sentence.
+- If no specific passage supports the proposition (the work is cited for
+  its overall argument), return null for the quote and say why.
+- NEVER quote from the work's FRONT MATTER — the abstract above all,
+  and likewise the title block, author/thanks footnote, keywords or JEL
+  codes, table of contents, or an editor's synopsis/headnote. An
+  abstract restating the claim is not support at the article's first
+  page; find the passage in the BODY where the work actually develops
+  it. If the only match is in front matter, treat the target as
+  unsupported (quote: null, rationale noting body support not found).
+- The INTRODUCTION is banned alongside the abstract. An intro ANNOUNCES
+  the paper's claims (thesis restatements, the "Part II shows ..."
+  roadmap, motivation summaries), so it is unlikely to hold the real
+  support and quoting it is a cop-out. READ THROUGH THE WORK for where
+  the claim is actually made — the analysis, results, or doctrinal part
+  that develops it — and quote there. A claim stated only in the
+  abstract or introduction and developed nowhere is unsupported
+  (quote: null, rationale naming the body parts checked) — the citation
+  stays generic.
+- confidence: high = passage states the proposition near-explicitly;
+  medium = passage supports it with mild inference; low = best available
+  but indirect.
+
+Targets:
+[FOR EACH TARGET:]
+- occurrence_id: [OCCURRENCE_ID]
+  context_hash: [CONTEXT_HASH]
+  manuscript context: [CONTEXT]
+  citation as placed: [CITATION_RAW]
+
+APPEND (do not overwrite) one JSON line per target to:
+[PLACEMENT]/pincite/quotes.jsonl
+Format: {"occurrence_id": "...", "context_hash": "...",
+         "quote": "..." or null,
+         "confidence": "high|medium|low", "rationale": "one line"}
+Copy context_hash verbatim from the target — apply discards a result whose
+hash no longer matches (the manuscript was revised under it).
+Before writing, re-read the file and skip any occurrence_id already present.
+```
+
+### Constraints
+
+- Pincite pages are derived by code from the verbatim quote; a quote that
+  cannot be re-found verbatim inserts nothing (reported `quote-not-found`).
+- Every target ends in the report with an action; silent survival is a
+  pipeline failure (same contract as `% CITE:` slots).
+- Do not run Phase 6 before `apply` — short-form carry-through reads
+  `placement/pincite/pincites.json` (the authoritative occurrence → pages
+  map `apply` writes), falling back to pattern extraction from the citation
+  string only for articles.
+
+---
+
 ## Phase 6 — Short-Form Post-Processing
 
 ### Goal
@@ -1378,10 +1527,12 @@ Phase 6. Operates in-place on the output `.tex` from Phase 5.
    check whether the generated short titles are clear and distinct. If not,
    manually edit the hereinafter insertions in the output `.tex`.
 
-3. Compile with xelatex (run twice) to verify footnote numbering is correct:
+3. Compile twice with the manuscript's own engine (tex_engine.py) to
+   verify footnote numbering is correct:
    ```bash
-   xelatex "[config.output_tex]"
-   xelatex "[config.output_tex]"
+   ENGINE=$(python "[skill-dir]/scripts/core/tex_engine.py" "[config.output_tex]")
+   $ENGINE "[config.output_tex]"
+   $ENGINE "[config.output_tex]"
    ```
    Two passes are needed because short forms reference footnote numbers, and
    LaTeX needs a second pass to resolve cross-references if labels changed.
@@ -1684,8 +1835,9 @@ python "[skill-dir]/scripts/short_form.py" \
 #### Step 6 — Compile
 
 ```bash
-xelatex "[config.output_tex]"
-xelatex "[config.output_tex]"
+ENGINE=$(python "[skill-dir]/scripts/core/tex_engine.py" "[config.output_tex]")
+$ENGINE "[config.output_tex]"
+$ENGINE "[config.output_tex]"
 ```
 
 ### Constraints

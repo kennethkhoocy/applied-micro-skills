@@ -16,6 +16,12 @@ import shutil
 import sys
 from pathlib import Path
 
+_DIR = Path(__file__).resolve().parent
+if str(_DIR) not in sys.path:
+    sys.path.insert(0, str(_DIR))
+
+from short_form import detect_newline, write_tex  # noqa: E402
+
 MARKER = "%CITE-PLACED"
 
 
@@ -41,6 +47,7 @@ def process(input_path: str, output_path: str) -> tuple[int, int]:
 
     Returns (tagged_count, already_tagged_count).
     """
+    newline = detect_newline(input_path)
     tex = Path(input_path).read_text(encoding="utf-8")
 
     pattern = re.compile(r"\\footnote\{")
@@ -67,14 +74,14 @@ def process(input_path: str, output_path: str) -> tuple[int, int]:
     if not insertions:
         print(f"No unmarked footnotes found. Already tagged: {already_tagged}.")
         if input_path != output_path:
-            Path(output_path).write_text(tex, encoding="utf-8")
+            write_tex(output_path, tex, newline)
         return (0, already_tagged)
 
     # Apply insertions in reverse order to preserve positions
     for pos, text in reversed(insertions):
         tex = tex[:pos] + text + tex[pos:]
 
-    Path(output_path).write_text(tex, encoding="utf-8")
+    write_tex(output_path, tex, newline)
 
     print(f"Tagged {len(insertions)} footnotes with %CITE-PLACED marker.")
     print(f"Already tagged: {already_tagged}.")

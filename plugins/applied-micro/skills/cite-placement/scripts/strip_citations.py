@@ -18,6 +18,12 @@ import re
 import sys
 from pathlib import Path
 
+_DIR = Path(__file__).resolve().parent
+if str(_DIR) not in sys.path:
+    sys.path.insert(0, str(_DIR))
+
+from short_form import detect_newline, write_tex  # noqa: E402
+
 MARKER = "%CITE-PLACED"
 
 
@@ -43,6 +49,7 @@ def process(input_path: str, output_path: str) -> int:
 
     Returns the number of footnotes removed.
     """
+    newline = detect_newline(input_path)
     tex = Path(input_path).read_text(encoding="utf-8")
 
     # Find all \footnote{ positions
@@ -67,7 +74,7 @@ def process(input_path: str, output_path: str) -> int:
 
     if not removals:
         print("No %CITE-PLACED footnotes found. Nothing to strip.")
-        Path(output_path).write_text(tex, encoding="utf-8")
+        write_tex(output_path, tex, newline)
         return 0
 
     # Process removals in reverse order to preserve positions
@@ -85,7 +92,7 @@ def process(input_path: str, output_path: str) -> int:
 
         tex = before + after
 
-    Path(output_path).write_text(tex, encoding="utf-8")
+    write_tex(output_path, tex, newline)
 
     print(f"Stripped {len(removals)} footnotes with %CITE-PLACED marker.")
     print(f"Output: {output_path}")

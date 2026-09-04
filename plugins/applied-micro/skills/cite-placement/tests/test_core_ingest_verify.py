@@ -286,3 +286,59 @@ def test_process_footnotes_accepts_object_form(tmp_path):
     report = json.loads(out.read_text(encoding="utf-8"))
     assert report["citations"] == []
     assert "summary" in report
+
+
+# ── (e) the article-number column reaches the pincite pass ───────────
+#
+# An article-numbered journal prints an ID where a first folio would go
+# (Elsevier's 103754, PLOS's "e0241292"), and the pincite pass settles such a
+# work's page slot on this column alone. A spreadsheet writing the header the
+# way a person does passed straight through under its own name and reached
+# collect as a field nothing reads (r13 MINOR).
+
+@pytest.mark.parametrize("header", [
+    "Article Number", "article number", "ARTICLE NUMBER", "article_number",
+    "Article_Number", "Article  Number", " Article Number ", "Article No.",
+    "eLocator",
+])
+def test_ingest_normalizes_the_article_number_header(header):
+    ingest_citations = pytest.importorskip("ingest_citations")
+    mapping = ingest_citations.detect_columns(["title", header])
+    assert mapping[1] == "article_number"
+
+
+def test_ingest_carries_the_article_number_into_the_citation_record(tmp_path):
+    ingest_citations = pytest.importorskip("ingest_citations")
+    import json
+
+    xlsx = tmp_path / "citations.xlsx"
+    _write_xlsx(xlsx, ["title", "authors", "year", "journal", "doi",
+                       "Article Number"], [
+        ["The Globalization of Corporate Control", "J. Fonseca", 2023,
+         "Journal of Financial Economics", "10.1000/ddd", 103754],
+        ["A Study Published with an Electronic Locator", "A. Author", 2020,
+         "PLOS One", "10.1371/journal.pone.0241292", "e0241292"],
+        ["An Ordinary Paginated Article", "B. Author", 2019,
+         "Duke Law Journal", "10.1000/eee", None],
+    ])
+    out_json = tmp_path / "citations.json"
+    ingest_citations.ingest(
+        input_path=xlsx, output_json=out_json,
+        output_bib=tmp_path / "references_new.bib", existing_bib=None)
+    records = json.loads(out_json.read_text(encoding="utf-8"))
+    by_title = {r["title"]: r for r in records}
+    assert by_title["The Globalization of Corporate Control"][
+        "article_number"] == 103754
+    assert by_title["A Study Published with an Electronic Locator"][
+        "article_number"] == "e0241292"
+    # an empty cell is the ordinary case, and collect reads it as no article
+    # number rather than refusing the run
+    assert not by_title["An Ordinary Paginated Article"]["article_number"]
+
+
+def test_an_unknown_header_still_passes_through_under_its_own_name():
+    """The normalization is a lookup, not a rewrite: a column the map does not
+    name keeps the header it was written with."""
+    ingest_citations = pytest.importorskip("ingest_citations")
+    mapping = ingest_citations.detect_columns(["title", "Reviewer Initials"])
+    assert mapping[1] == "Reviewer Initials"
