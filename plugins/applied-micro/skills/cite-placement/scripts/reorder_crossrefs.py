@@ -22,9 +22,17 @@ from pathlib import Path
 # Import from short_form (same directory)
 from short_form import (
     MARKER,
+    detect_newline,
+    ends_in_comment,
     extract_footnotes,
     find_brace_content,
+    join_citation_parts,
+    marker_block,
+    mask_tex_comments,
     parse_footnote_citations,
+    split_leading_markers,
+    strip_marker_comments,
+    write_tex,
     process as short_form_process,
 )
 
@@ -142,10 +150,20 @@ def reverse_short_forms(tex: str, registry: dict) -> str:
     fn_identities: dict[int, str | None] = {}  # fn_number -> identity_key of cited work
 
     for fn in footnotes:
-        content = fn.content.strip()
+        # The %CITE-PLACED marker above a citation is part of the footnote's
+        # furniture, not of the citation: matched against the body it would
+        # count as a signal and come back spliced onto the restored citation's
+        # own line, commenting it out. Every marker in the part is lifted out,
+        # not only the one it opens with — a marker between the author and the
+        # cross-reference keeps SUPRA_PATTERN from matching at all (``.``
+        # crosses no newline), and one after the reference went down with the
+        # citation the reversal replaced. They come back as the part's prefix.
+        # An ordinary comment is the author's and is re-emitted where it was.
+        fn_markers, fn_notes, fn_body = split_leading_markers(fn.content)
+        content = fn_body.strip()
 
         # Check for Id. — handle in pass 2
-        if ID_PATTERN.match(content):
+        if ID_PATTERN.match(strip_marker_comments(content).strip()):
             fn_identities[fn.number] = "__ID__"
             continue
 
@@ -155,29 +173,37 @@ def reverse_short_forms(tex: str, registry: dict) -> str:
         new_parts = []
         last_identity = None
 
-        for part in parts:
-            m = SUPRA_PATTERN.search(part)
+        for i, part in enumerate(parts):
+            markers = marker_block(part)
+            _, notes, body = split_leading_markers(strip_marker_comments(part))
+            body = body.strip()
+            if i == 0:
+                markers = fn_markers + markers
+                notes = fn_notes + notes
+            lead = markers + notes
+            m = SUPRA_PATTERN.search(body)
             if m:
                 author_text = m.group(1)
                 short_title = m.group(2)  # May be None
                 work = _match_supra_to_work(author_text, short_title, lookup)
                 if work and work.get("full_citation_text"):
                     # Extract the signal from the original supra reference
-                    pre_author = part[:m.start()].strip()
+                    pre = mask_tex_comments(body[:m.start()])
+                    pre_author = pre.strip()  # a comment is no signal
                     full_text = work["full_citation_text"]
                     if pre_author:
                         # Signal was captured — re-apply it to the full citation
                         # Strip existing signal from full citation if present
                         full_stripped = _strip_leading_signal(full_text)
-                        new_parts.append(f"{pre_author} {full_stripped}")
+                        new_parts.append(f"{lead}{pre_author} {full_stripped}")
                     else:
-                        new_parts.append(full_text)
+                        new_parts.append(lead + full_text)
                     any_change = True
                     last_identity = _identity_from_work(work)
                     continue
             # No supra match — keep as-is but try to identify the work
-            new_parts.append(part)
-            parse_result = _try_identify_part(part, registry)
+            new_parts.append(lead + body)
+            parse_result = _try_identify_part(body, registry)
             if parse_result:
                 last_identity = parse_result
 
@@ -185,11 +211,15 @@ def reverse_short_forms(tex: str, registry: dict) -> str:
             fn_identities[fn.number] = last_identity
         elif not any_change:
             # Try to identify the work from full citation text
-            parse_result = _try_identify_content(content, registry)
+            parse_result = _try_identify_content(
+                strip_marker_comments(content), registry
+            )
             fn_identities[fn.number] = parse_result
 
         if any_change:
-            new_content = "; ".join(new_parts)
+            new_content = join_citation_parts(new_parts, "; ")
+            if ends_in_comment(new_content):
+                new_content += "\n"  # or the comment eats the closing brace
             marker_prefix = f"{MARKER}\n" if fn.has_marker else ""
             new_fn = f"\\footnote{{{marker_prefix}{new_content}}}"
             subs.append((fn.start, fn.end, new_fn))
@@ -206,7 +236,14 @@ def reverse_short_forms(tex: str, registry: dict) -> str:
 
     prev_identity: str | None = None
     for fn in footnotes:
-        content = fn.content.strip()
+        # ID_PATTERN anchors on the whole body, so a marker line — the
+        # `\footnote{%` continuation form leaves one inside the content, and a
+        # merge can leave one trailing — used to hide an Id. from the reversal
+        # entirely. Every marker comes off the body and back onto the head of
+        # whatever replaces it.
+        markers = marker_block(fn.content)
+        _, notes, body = split_leading_markers(strip_marker_comments(fn.content))
+        content = body.strip()
         if ID_PATTERN.match(content):
             # Find what the previous footnote cited
             if prev_identity and prev_identity != "__ID__":
@@ -215,7 +252,8 @@ def reverse_short_forms(tex: str, registry: dict) -> str:
                 if work and work.get("full_citation_text"):
                     full_text = work["full_citation_text"]
                     marker_prefix = f"{MARKER}\n" if fn.has_marker else ""
-                    new_fn = f"\\footnote{{{marker_prefix}{full_text}}}"
+                    lead = markers + notes
+                    new_fn = f"\\footnote{{{marker_prefix}{lead}{full_text}}}"
                     id_subs.append((fn.start, fn.end, new_fn))
                     # This footnote now cites the same work
                     # prev_identity stays the same
@@ -361,6 +399,7 @@ def main():
     print(f"  Works in registry: {work_count}")
 
     # Step 1: Reverse all supra/Id./hereinafter back to full citations
+    newline = detect_newline(input_path)
     tex = input_path.read_text(encoding="utf-8")
 
     # Count short forms before reversal
@@ -382,7 +421,7 @@ def main():
 
     # Step 2: Write restored .tex, then re-run short_form to apply
     # correct cross-references with updated footnote numbering
-    input_path.write_text(tex_restored, encoding="utf-8")
+    write_tex(input_path, tex_restored, newline)
     print("  Full citations restored. Re-running short-form processing...")
 
     short_form_process(

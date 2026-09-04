@@ -224,6 +224,18 @@ KNOWN_COLUMNS = {
     "url": "url",
     "publisher": "publisher",
     "booktitle": "booktitle",
+    # An article-numbered journal prints an ID where a first folio would go
+    # (Elsevier's 103754, PLOS's "e0241292"), and the pincite pass settles
+    # such a work's page slot on this column alone. A spreadsheet writing the
+    # header the way a person does — "Article Number", "Article No." — passed
+    # straight through under that name and reached collect as a field nothing
+    # reads (r13 MINOR), so every spelling maps to the one field name.
+    "article number": "article_number",
+    "article_number": "article_number",
+    "article no.": "article_number",
+    "article no": "article_number",
+    "elocator": "article_number",
+    "e-locator": "article_number",
 }
 
 
@@ -242,10 +254,17 @@ def detect_columns(headers: list[str]) -> dict[int, str]:
             continue
         header = str(raw_header).strip()
         header_lower = header.lower()
+        # "Article_Number", "article  number" and "Article Number" are one
+        # header written three ways; runs of spaces and underscores are
+        # equivalent separators, so the lookup sees a single form of each
+        header_key = re.sub(r"[\s_]+", " ", header_lower).strip()
 
         # Check known columns (exact match on lowercased)
         if header_lower in KNOWN_COLUMNS:
             mapping[i] = KNOWN_COLUMNS[header_lower]
+            continue
+        if header_key in KNOWN_COLUMNS:
+            mapping[i] = KNOWN_COLUMNS[header_key]
             continue
 
         # Relevance column detection

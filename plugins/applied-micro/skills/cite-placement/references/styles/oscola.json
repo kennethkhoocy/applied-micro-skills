@@ -21,5 +21,6 @@
   },
   "llm_prompt_context": {
     "short_form_description": "OSCOLA short-form: 'ibid' for immediately preceding same source (roman, not italicized); '(n N)' cross-reference for earlier footnotes. No hereinafter convention."
-  }
+  },
+  "pincite": {"id_suffix": " {pages}", "supra_suffix": " {pages}"}
 }

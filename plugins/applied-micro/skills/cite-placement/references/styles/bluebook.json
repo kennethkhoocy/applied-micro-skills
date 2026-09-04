@@ -24,5 +24,6 @@
   },
   "llm_prompt_context": {
     "short_form_description": "Bluebook short-form post-processing converts repeated citations to Id. and supra note N, with hereinafter for same-author disambiguation."
-  }
+  },
+  "pincite": {"id_suffix": " at {pages}", "supra_suffix": ", at {pages}"}
 }

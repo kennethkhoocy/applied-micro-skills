@@ -23,6 +23,7 @@ if str(_DIR) not in sys.path:
     sys.path.insert(0, str(_DIR))
 
 from docx_restyle import _load_style_md, _call_llm, _parse_llm_response, BATCH_SIZE
+from short_form import detect_newline, write_tex
 
 # ── LaTeX footnote extraction ────────────────────────────────────────────
 
@@ -174,6 +175,7 @@ def restyle_tex(config: dict, progress_callback=None) -> dict:
                 "changelog": []}
 
     # Step 3: Read and extract
+    newline = detect_newline(input_path)
     tex = output_path.read_text(encoding="utf-8")
     footnotes = _extract_footnotes(tex)
     _log(f"Extracted {len(footnotes)} footnotes")
@@ -233,7 +235,7 @@ def restyle_tex(config: dict, progress_callback=None) -> dict:
     # Step 5: Write replacements
     if replacements:
         tex = _replace_footnote_content(tex, footnotes, replacements)
-        output_path.write_text(tex, encoding="utf-8")
+        write_tex(output_path, tex, newline)
 
     # Step 6: Save changelog
     plan_dir = output_path.parent / "placement"

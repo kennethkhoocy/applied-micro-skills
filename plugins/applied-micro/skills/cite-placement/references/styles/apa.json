@@ -21,5 +21,11 @@
   },
   "llm_prompt_context": {
     "short_form_description": "APA has no ibid/supra convention. Repeated citations use the same author-date short form (Author, Year). No hereinafter."
+  },
+  "pincite": {
+    "id_suffix": ", p. {pages}",
+    "supra_suffix": ", p. {pages}",
+    "id_suffix_range": ", pp. {pages}",
+    "supra_suffix_range": ", pp. {pages}"
   }
 }

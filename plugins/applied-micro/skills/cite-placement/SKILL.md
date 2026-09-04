@@ -80,7 +80,8 @@ The config always lives at `<output_parent>/placement/run_config.json`. The
  "input_tex": "...", "input_xlsx": "...", "output_tex": "...",
  "replan": false, "auto_approve": false,
  "citation_style": "bluebook|oscola|chicago|apa|mcgill",
- "citation_mode": "selective|comprehensive", "verify_citations": false}
+ "citation_mode": "selective|comprehensive", "verify_citations": false,
+ "pincites": false, "pdf_folder": null}
 
 // restyle
 {"pipeline": "restyle", "input_format": "tex|docx", "project_folder": "...",
@@ -149,9 +150,17 @@ Detailed instructions: `references/phase-details-inline.md`.
 ## Footnote Mode — Phase Overview (6 phases)
 
 Detailed instructions: `references/phase-details-footnotes.md`. Accepts `.tex`
-(LaTeX `\footnote{}`, compiled with `xelatex`) or `.docx` (native OOXML
+(LaTeX `\footnote{}`, compiled with the manuscript's own engine — see
+the Engine preservation rule below) or `.docx` (native OOXML
 footnotes via `scripts/core/docx_support/`); for `.docx`, skip every
-LaTeX-specific step (no `xelatex`, no `%CITE-PLACED`, no `\bibliography{}`).
+LaTeX-specific step (no LaTeX compile, no `%CITE-PLACED`, no `\bibliography{}`).
+
+**Engine preservation rule (2026-09-01).** Never impose an engine on a
+manuscript: compile with the manuscript's own engine — run `python "[skill-dir]/scripts/core/tex_engine.py" <main.tex>` (author's build log, else preamble signals; `libertine`+`[T1]{fontenc}` = pdflatex, `fontspec` = xelatex). A wrong engine substitutes
+fonts SILENTLY (warnings, not errors) — compiling a `libertine`+T1
+manuscript under xelatex rendered an entire article in Computer Modern
+while reporting success. After any compile, verify parity when the
+author's PDF exists: `pdffonts` families and page count must match it.
 
 - **Phase 1 — Manuscript Mapping.** Produce `placement/section_map.md` and
   `placement/existing_footnotes.json`, classifying each footnote
@@ -171,13 +180,89 @@ LaTeX-specific step (no `xelatex`, no `%CITE-PLACED`, no `\bibliography{}`).
 - **Phase 5 — Execution.** Copy the manuscript; insert each `\footnote{` with an
   invisible `%CITE-PLACED` marker immediately after the opening brace; apply
   Phase 1.5 audit fixes; tag any pre-existing footnotes with `%CITE-PLACED`; run
-  `merge_adjacent_footnotes.py`; then Phase 6; then `xelatex` (one pass, no
-  `bibtex`/`biber`).
+  `merge_adjacent_footnotes.py`; then Phase 5.5 when `pincites` is set; then
+  Phase 6; then one pass of the manuscript's own engine (no
+  `bibtex`/`biber`; see the Engine preservation rule).
+- **Phase 5.5 — Pincites (optional, `.tex`, gated on `pincites`).** Acquire full
+  texts — articles via OA → LibKey → HeinOnline/EZproxy, books/chapters via
+  `pdf_folder`/OA/publisher search, cases via generic web search (any
+  jurisdiction, best-effort). SSRN is NEVER fetched by the scripted session
+  (it bot-blocks; the author 2026-08-30) — SSRN PDFs come through the user's
+  Claude-in-Chrome browser into `pdf_folder`; acquire marks such works
+  unacquired naming that route — verify printed-page maps (folio anchors; star
+  pagination or paragraph numbers for cases), locate verbatim supporting quotes
+  via Opus subagents, (the ABSTRACT and the
+  INTRODUCTION are banned as support — quotes come from where the body
+  develops the point, and a claim only ever announced gets no pincite), derive pages mechanically, rewrite footnotes, write
+  `placement/pincite/pincite_report.md`. See Phase 5.5 in
+  `references/phase-details-footnotes.md`. **Subagent cap: at most 8
+  concurrent agents for ANY fleet this skill spawns** (locators included) —
+  more risks account rate limits (the author, 2026-08-30); shard the work and
+  queue the remainder instead.
 - **Phase 6 — Short-Form Post-Processing.** `short_form.py` converts repeat
   citations to the style's short form (Id./ibid/supra/shortened title/author-date)
   and writes `placement/footnote_registry.json` for later cross-reference
-  reordering. Runs automatically after Phase 5; compile `xelatex` twice to settle
+  reordering. Runs automatically after Phase 5; compile twice with the
+  manuscript's own engine to settle
   footnote numbers.
+
+### Pincite remediation loop (Phase 5.5, after any apply round)
+
+Not-placed occurrences are TRIAGED, never hand-fixed ad hoc: every one lands
+in a bucket — wrong-version / verifier-false-negative / map-offset /
+metadata-bleed / no-folios / by-design — and every bucket has a standard fix
+(re-acquire + adopt; `map_hints.json`; works.json + `repin`; ledgered
+accept). Since 2026-09-02 the map builder self-diagnoses the common
+buckets — repository cover sheets are classified without hints, a preprint
+that contradicts the cite reports `version_mismatch` (acquire or re-cite),
+two folio series in one PDF ask for `trailing_pages`, and an article-number
+page slot is settled by evidence and rendered `<number>, at <page>`. Since
+2026-09-03 a comment line that owns its line (the `%CITE-PLACED` marker, an
+author's own-line note) ends a citation part exactly as a `;` does (where the text before it ends
+a sentence and the text after it opens a citation or sentence) — a
+discursive footnote's prose, marker and citation are no longer one refused
+span — and a re-collect carries located quotes across a citation that only
+narrowed (same occurrence, same family size, same context up to blanked
+comment lines, no `%` trailing live text in the footnote's region); after
+upgrading, RE-RUN COLLECT before apply, and read collect's own lines (re-keyed,
+refused, orphaned quotes). The formatter reads an institutional author in
+small caps before the title (report shape) and, for an article-numbered
+Bluebook work, an article designator in the journal slot ("art. 8, at 28").
+Full playbook: "Post-apply triage and remediation loop" in
+`references/pincite-pass-design.md`. Generalization rule: per-manuscript DATA
+(hint values, ledger entries) stays in the run directory; every MECHANISM
+(subcommand, hint key, verifier relaxation) lands in skill code with a test —
+scratchpad one-offs for recurring steps are defects.
+
+### Standalone pincite mode (existing citations, no placement run)
+
+Phase 5.5 has no dependency on the placement pipeline. Every pincite
+subcommand reads only `placement/run_config.json` (three keys:
+`output_tex`, `citation_style`, `pdf_folder`), `placement/citations.json`,
+and the manuscript itself — never `%CITE-PLACED` markers, a `.bib`, or any
+other placement artifact. To pincite a manuscript whose citations the
+author already wrote:
+
+1. Copy the manuscript into a working folder (never edit the author's copy
+   in place) and create `placement/` beside it.
+2. Build `placement/citations.json` — one record per cited WORK, harvested
+   from the manuscript's own footnotes by a Phase-1-style mapping pass (the
+   `existing_footnotes.json` `extracted_*` fields are the template):
+   `cite_key` (stable slug), `title`, `authors`, `year`, `journal`, `doi`
+   (empty when unknown); add `publisher`/`booktitle`/`entry_type` where
+   they decide work type. Titles must be long enough to match safely —
+   collect drops records under 15 normalized chars (8 for cases) with a
+   per-key reason.
+3. Write `placement/run_config.json`:
+   `{"pipeline": "footnotes", "output_tex": "<working copy>",
+   "citation_style": "<id>", "pincites": true, "pdf_folder": null}`.
+4. Run the normal Phase 5.5 chain unchanged: `collect` -> `acquire` ->
+   `extract` -> locator fan-out -> `apply`, plus `repin` and audit rounds
+   as needed.
+5. Skip Phase 6 — the author's own short forms stay untouched. Scope fact:
+   collect targets only occurrences carrying a work's full title, so
+   existing Id./supra/shortened-title footnotes never receive pincites;
+   whatever pages they already carry are the author's.
 
 ### `%CITE-PLACED` marker rule
 
@@ -185,6 +270,12 @@ Every `\footnote{}` in a `.tex` output carries `%CITE-PLACED` immediately after
 the opening brace (a LaTeX comment `pdflatex` ignores, so the PDF is unchanged).
 The marker lets `strip_citations.py` cleanly remove all pipeline footnotes for a
 clean re-run, and it is preserved through merge and short-form rewrites.
+Interior markers are part of the same convention: a multi-citation footnote
+carries one marker line above EACH placed citation (so merging N marked
+footnotes yields one footnote with N markers, the head marker guaranteed),
+and every rebuild (short-form, reorder, merge) preserves the marker multiset
+verbatim, each marker staying with the citation it heads
+(tests/test_format_preservation.py pins this).
 
 ## Restyle Mode — Overview
 
@@ -226,6 +317,7 @@ maintenance outside a full run:
 | Verify (inline) | Audit existing `\cite{}` keys vs `.bib` + APIs | `python "[skill-dir]/scripts/core/verify_citations.py" --mode inline --citations placement/existing_citations.json --bib references.bib --output placement/audit_report.json [--spreadsheet cites.xlsx]` |
 | Verify (footnotes) | Audit existing footnote citations vs APIs | `python "[skill-dir]/scripts/core/verify_citations.py" --mode footnotes --footnotes placement/existing_footnotes.json --output placement/audit_report.json [--spreadsheet cites.xlsx]` |
 | Merge adjacent footnotes | Combine adjacent `\footnote{}...\footnote{}` (Phase 5 post-proc) | `python "[skill-dir]/scripts/merge_adjacent_footnotes.py" --input OUT.tex --output OUT.tex --style <id> --skill-dir "[skill-dir]"` |
+| Pincite pass | Acquire PDFs, locate quotes, insert pincites (Phase 5.5, optional) | `python "[skill-dir]/scripts/pincite_pass.py" <collect\|acquire\|extract\|apply\|repin> --config placement/run_config.json` — `repin` re-keys ONE target after a manual manuscript edit (`--occurrence <id> [--citation "<new>"] [--key <cite_key>]`; repin every sibling target of an edited footnote; `--key` re-binds a row collect attributed to the wrong work, moving its occurrence_id and quote rows with it; see design doc "Wrong-version remediation") |
 | Short form | Style-aware Id./supra/ibid substitution (Phase 6) | `python "[skill-dir]/scripts/short_form.py" --input OUT.tex --output OUT.tex --style <id> --skill-dir "[skill-dir]" [--plan-dir placement/]` |
 | Reorder cross-refs | Fix supra/Id. after manual footnote edits | `python "[skill-dir]/scripts/reorder_crossrefs.py" --input OUT.tex [--plan-dir placement/]` |
 | Strip citations | Remove all `%CITE-PLACED` footnotes | `python "[skill-dir]/scripts/strip_citations.py" input.tex [output.tex]` |
@@ -246,7 +338,7 @@ The two placement modes differ in output form, compilation, and style set:
 |---|---|---|
 | Citation command | `\cite{key}`, `\citep{key}`, `\citet{key}` | `\footnote{Full formatted citation}` (or OOXML footnote) |
 | `.bib` file | **Essential** — compiled by LaTeX into the bibliography | Vestigial record only; not compiled |
-| Compilation | `pdflatex` + `bibtex`/`biber` | `xelatex` only (footnotes are self-contained) |
+| Compilation | `pdflatex` + `bibtex`/`biber` | the manuscript's own engine, no bib tool (footnotes are self-contained; see Engine preservation rule) |
 | Citation styles | APA, MLA, Harvard, Chicago author-date, IEEE, Vancouver | Bluebook, OSCOLA, Chicago notes-bib, APA 7th, McGill |
 | Short forms (Id./supra) | Not applicable — the bibliography style handles repeats | Phase 6 post-processing (`short_form.py`) |
 | Phase count | 5 phases (1–5) | 6 phases (1–6) |
